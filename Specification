@@ -1,5 +1,10 @@
 Description:
-Managing finances is a non-trivial aspect in a student’s life. Intrinsically, one would like to balance quality of life and frugality. Moreover, solutions and recommendations which are available for one location (e.g., London) may not be applicable for others (e.g., Loughborough). The goal of this project is to develop an AI based tool which would take the personal circumstances, location information and financial goals to recommend a best course of action for the said location. The tool can can make recommendations on where to eat, stay and mode of transportation (depending on the personal circumstances)
+Managing finances is a non-trivial aspect in a student’s life. 
+Intrinsically, one would like to balance quality of life and frugality. 
+Moreover, solutions and recommendations which are available for one location (e.g., London) may not be applicable for others (e.g., Loughborough). 
+The goal of this project is to develop an AI based tool which would take the personal circumstances, 
+location information and financial goals to recommend a best course of action for the said location. 
+The tool can can make recommendations on where to eat, stay and mode of transportation (depending on the personal circumstances).
 
 Deliverables:
 Project Report and Code
