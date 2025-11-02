@@ -1,7 +1,3 @@
-
-
-
-
 <!Doctype html>html>
 <html lang="en">
 <head>
@@ -11,3 +7,13 @@
 
     <title>Chat Page</title>
     <link rel="stylesheet" href="general_styles.css">
+
+</head>
+<body>
+    <h1>Chat Page</h1>
+    
+
+
+</body>
+</html>
+
