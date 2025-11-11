@@ -7,13 +7,12 @@
 
     <title>Chat Page</title>
     <link rel="stylesheet" href="general_styles.css">
+    <script src ="Chat Page.jsx" defer></script>
 
 </head>
 <body>
-    <h1>Chat Page</h1>
+    <div id="root"></div>
     
-
-
 </body>
 </html>
 
