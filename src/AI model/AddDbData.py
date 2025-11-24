@@ -1,23 +1,29 @@
 import chromadb
+from chromadb.utils import embedding_functions
+
+ollama_ef = embedding_functions.OllamaEmbeddingFunction( # creates the Ollama embed function
+    url="http://localhost:11434/api/embeddings",
+    model_name="mxbai-embed-large"
+)
 
 persistentDataPath = "src/VectorDb/Data"
 chroma_client = chromadb.PersistentClient(path=persistentDataPath) #client isntance
 collection = chroma_client.get_or_create_collection(
     name="test_Collector",
     # Optional: specify the embedding function if you're not using the default
-    # embedding_function=your_custom_embedding_function 
+    embedding_function= ollama_ef
 )
 
 collection.add( # test data for the DB
     documents=[
-        "This is a document about machine learning",
-        "This is another document about data science",
-        "A third document about artificial intelligence"
+        "testing doc 4",
+        "testing doc 5",
+        "testing doc 6"
     ],
     metadatas=[
-        {"source": "test1"},
-        {"source": "test2"},
-        {"source": "test3"}
+        {"source": "test4"},
+        {"source": "test5"},
+        {"source": "test6"}
     ],
     ids=[
         "id1",
