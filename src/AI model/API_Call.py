@@ -1,27 +1,44 @@
 
-from google import genai
+import ollama
+import chromadb
+model_name = "deepseek-budget"
+#"hf.co/unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF:Q4_K_M"  
+context = "this is a test context for the ollama model"
+query = "can you summarize the context in a posh british accent?"
 
-client = genai.Client(api_key="AIzaSyCn2eWgE3KbhP_AtrfFwhXGmnNDRxocsn8") 
-
-#response = client.models.generate_content(
-#    model="gemini-2.5-flash", contents="What are some cheap meals in the UK using pasta?"
-#)
-#print(response.text)
-
-def generate_answer(query) -> str:
-    client = genai.Client(api_key="AIzaSyCn2eWgE3KbhP_AtrfFwhXGmnNDRxocsn8") 
-    prompt = "generate an answer based on the following format:" \
-    "Question:"+ query+"\n " \
-    "" \
-    "References: <list of references> \n " 
-
-    response = client.models.generate_content(
-        model="gemini-2.5-flash", contents=prompt)
-
-    return response.text
+print("---- Sending Request to LLM ----")
 
 
-print(generate_answer("can i do fine-chuning on gemini-2.5-flash?"))
+# --- DB Preprocessing: ---
+DataPath = "src/VectorDb/Data"
+chroma_client = chromadb.PersistentClient(path=DataPath) #client isntance
+collection = chroma_client.get_collection(name="test_Collector")
+embed_response = ollama.embed( # vector generation
+    model = "mxbai-embed-large", # embedding model
+    input = query
+)
+query_embedding = embed_response['embeddings'][0] 
 
+# ---DB Retrieval: ---
+results = collection.query(
+    query_embeddings=[query_embedding],
+    n_results=2 # top n relevant results
+)
+retreived_data = results['documents'][0] # get documents from results
 
+# --- Prompt Construction & API Model Call: ---
+prompt = f"Context: {context}\n\nQuestion: {query}\n\nAnswer only based on the provided context. \n\nRelevant Information from Vector DB: {retreived_data}"
+try:
+    response = ollama.generate( # API Call
+        model = model_name,
+        prompt = prompt,
+        options = {} # empty for now
+    )
+
+    print("--- LLM Response ---")
+    print(response['response'])
+
+except ollama.ResponseError as e: # Error Handling
+    print(f"Error: {e}")
+    print("ErroorrrrRror!!")
 

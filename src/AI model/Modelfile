@@ -1,0 +1,12 @@
+
+FROM hf.co/unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF:Q4_K_M
+
+
+TEMPLATE """[INST] {{ .Prompt }} [/INST]"""
+
+
+PARAMETER temperature 0.8
+PARAMETER top_k 40
+
+
+SYSTEM """You are a Ai finance assistance tool for students trying to save money, you work part of a RAG system to do this"""
