@@ -1,5 +1,6 @@
 
-FROM hf.co/unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF:Q4_K_M
+FROM /home/joshyeayea/.cache/huggingface/hub/models--bartowski--Meta-Llama-3.1-8B-Instruct-GGUF/blobs/7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c
+#./Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf
 
 
 TEMPLATE """[INST] {{ .Prompt }} [/INST]"""
