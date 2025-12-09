@@ -4,22 +4,29 @@ import torch
 from peft import LoraConfig, get_peft_model
 import bitsandbytes as bnb
 import json
+examples = {
+    "Title": ["Dish Name"],
+    "Cleaned_Ingredients": ["List of Ingredients"],
+    "directions":["Step by Step Instructions"]
+}
 
 def tokenizeFunc(examples): # exampe parameter is just a placeholder for the actual dataset
     # needs to be variable based on the column values
-    #return AutoTokenizer(examples["train"],padding="maxLength", truncation = True) 
+    tokenizer = AutoTokenizer.from_pretrained("meta-llama/Llama-3.2-3B-Instruct")
+    tokenizer.pad_token = tokenizer.eos_token 
     columnKeys = []
     for key in examples.keys(): # returns every column val in the dataset
         if key != "Unnamed:0":
             columnKeys.append(key)
+    print(columnKeys)
 
 
     texts = [
-        f"### Title & Ingredients:\n{title}+{ingredients} +\n\n### Response:\n{instructions}" # guess the instructions based on the title + ingredients?
-        for title, ingredients, instructions in zip(
-            examples["Title"],
-            examples["Cleaned_Ingredients"],
-            examples["Instructions"],
+        f"### Title & Ingredients:\n{title}+{ingredients} +\n\n### Response:\n{directions}" # guess the instructions based on the title + ingredients?
+        for title, ingredients, directions in zip(
+            examples["title"],
+            examples["ingredients"],
+            examples["directions"],
         )
     ]
     return tokenizer(
@@ -28,8 +35,9 @@ def tokenizeFunc(examples): # exampe parameter is just a placeholder for the act
         truncation=True,
 
     )
+print("tokenizer works")
 
-modelName = "meta-llama/Llama-3.1-8B-Instruct"
+modelName = "meta-llama/Llama-3.2-3B-Instruct"
 # Load & tokenize the dataset
 dataFiles = {
     "train": "src/Data/Training Data/recipe-ngl-llama2-train.json",
@@ -38,6 +46,7 @@ dataFiles = {
 dataset = load_dataset("json", data_files=dataFiles)
 
 tokenDataset = dataset.map(tokenizeFunc, batched=True)
+print("### Dataset Loaded ###")
 # Data innit
 
 #Loading the model:
@@ -47,7 +56,7 @@ model = AutoModelForCausalLM.from_pretrained(
     device_map="auto" # assigns to GPU (if available)
 )
 tokenizer = AutoTokenizer.from_pretrained(modelName) # automatically detects the tokenizer class for the model
-
+print("### Model Loaded ###")
 #LoRA config:
 LoraCon = LoraConfig(
     r=8,
@@ -57,7 +66,7 @@ LoraCon = LoraConfig(
 )
 model = get_peft_model(model,LoraCon)
 model.print_trainable_parameters()
-
+print("### LoRA Config Done")
 # training arguments:
 trainingArgs = TrainingArguments(
     output_dir="./results",
@@ -77,4 +86,6 @@ trainer = Trainer(
     args=trainingArgs,
     train_dataset=tokenDataset,
 )
+print("### Right before trainer.train()! ###")
 trainer.train()
+print("### Trained!!!")
