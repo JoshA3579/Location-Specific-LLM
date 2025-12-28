@@ -34,8 +34,18 @@ input.addEventListener('keypress', (e) => {
 });
 
 // API stuff:
-
-async function askAI(userInput){
+function addQuery(){
+    userInput = document.getElementById('messageInput').value //textbox value
+    const messageDiv = document.createElement('div'); 
+    messageDiv.className = `message user`; // user class
+    messageDiv.innerHTML = `<div class="message-content">${escapeHtml(userInput)}</div>`;
+    messages = document.getElementById('messagesContainer');
+    messages.appendChild(messageDiv); // adds users question
+    messages.scrollTop = messages.scrollHeight;
+}
+async function askAI(){
+    userInput = document.getElementById('messageInput').value //textbox value
+    document.getElementById('messageInput').value = "" // clear textbox
     const response = await fetch("http://127.0.0.1:8000/ask", {
         method: 'POST', //POST = send data (more secure), GET = fetch data
         headers: {
@@ -45,4 +55,14 @@ async function askAI(userInput){
     });
     const data = await response.json(); // JSON response
     console.log("response: ", data.answer);
+    addResponse(data.answer);
+}
+
+function addResponse(text){
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ai`;
+    messageDiv.innerHTML = `<div class="message-content">${escapeHtml(text)}</div>`;
+    messages = document.getElementById('messagesContainer');
+    messages.appendChild(messageDiv);
+    messages.scrollTop = messages.scrollHeight;
 }

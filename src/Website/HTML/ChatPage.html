@@ -21,7 +21,7 @@
 
         
         
-        <div class="container scrollable py-3">
+        <div id="messagesContainer" class="container  scrollable py-3">
             <div class="message ai">
                 <div class="message-content">Hello! How can I help you today?</div>
             </div>
@@ -35,7 +35,7 @@
                 placeholder="Type your message..." 
                 autocomplete="off"
             >
-            <button onclick="askAI('test uwu send')">Send</button>
+            <button onclick="addQuery(); askAI()">Send</button>
         </div>
     </div>
     
