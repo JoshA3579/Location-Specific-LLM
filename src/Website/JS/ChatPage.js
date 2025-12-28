@@ -1,26 +1,13 @@
 const input = document.getElementById('messageInput');
 const container = document.getElementById('messagesContainer');
 
-function sendMessage() { // Send user message and get AI response
-    const message = input.value.trim();
-    if (!message) return;
-    
-    // Add user message
-    addMessage(message, 'user');
-    input.value = '';
-    
-    // Simulate AI response
-    setTimeout(() => {
-        addMessage('This is a demo response. Connect to an AI API for real functionality.', 'ai');
-    }, 500);
-}
 
 function addMessage(text, sender) { // sender: 'user' or 'ai'
     const messageDiv = document.createElement('div');
     messageDiv.className = `message ${sender}`;
     messageDiv.innerHTML = `<div class="message-content">${escapeHtml(text)}</div>`;
     container.appendChild(messageDiv);
-    container.scrollTop = container.scrollHeight;
+    container.scroaskAIllTop = container.scrollHeight;
 }
 
 function escapeHtml(text) {
@@ -30,11 +17,15 @@ function escapeHtml(text) {
 }
 
 input.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') sendMessage();
+    if (e.key === 'Enter'){
+        console.log("enter pressed")
+        addQuery()
+        askAI()
+    }
 });
 
 // API stuff:
-function addQuery(){
+function addQuery(){ // adds user question to chatbox
     userInput = document.getElementById('messageInput').value //textbox value
     const messageDiv = document.createElement('div'); 
     messageDiv.className = `message user`; // user class
@@ -43,7 +34,7 @@ function addQuery(){
     messages.appendChild(messageDiv); // adds users question
     messages.scrollTop = messages.scrollHeight;
 }
-async function askAI(){
+async function askAI(){ // fetches response from API
     userInput = document.getElementById('messageInput').value //textbox value
     document.getElementById('messageInput').value = "" // clear textbox
     const response = await fetch("http://127.0.0.1:8000/ask", {
@@ -58,7 +49,7 @@ async function askAI(){
     addResponse(data.answer);
 }
 
-function addResponse(text){
+function addResponse(text){ // adds AI response to chatbox
     const messageDiv = document.createElement('div');
     messageDiv.className = `message ai`;
     messageDiv.innerHTML = `<div class="message-content">${escapeHtml(text)}</div>`;
