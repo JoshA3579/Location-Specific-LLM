@@ -42,7 +42,7 @@ async function askAI(){ // fetches response from API
         headers: {
             'Content-Type': 'application/json'
         }, // this says the format, json and stuff
-        body: JSON.stringify({ question: userInput }) // requests paload
+        body: JSON.stringify({ question: userInput }) // requests payload
     });
     const data = await response.json(); // JSON response
     console.log("response: ", data.answer);

@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from src.Ai_model import BasicModel
+
 app = fastapi.FastAPI() # initialise API
 app.add_middleware( # allows frontend to communicate with api (backend)
     CORSMiddleware,
@@ -35,5 +36,11 @@ async def process_question(data: UserQuery):
         "answer": answer,
         "status": "success"
     }
+# to-do list:
+# model utilizes past queries in the conversation (chat history)
+# settings page data saves temporarily and is used to modify AI responses.
+# make settings data secure (not publically visible in frontend code)
+# settings
+
 
 # uvicorn src."Backend".fastApi:app --reload
