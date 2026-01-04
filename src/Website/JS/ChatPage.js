@@ -37,7 +37,12 @@ function addQuery(){ // adds user question to chatbox
 async function askAI(){ // fetches response from API
     userInput = document.getElementById('messageInput').value //textbox value
     document.getElementById('messageInput').value = "" // clear textbox
-    promptF = promptFormatting()
+    userInput = promptBegin()+promptPreprocessing(userInput)+promptEnding()
+    // General preprocessing:
+    userInput = userInput.trim(); 
+    //userInput = userInput.replace(/\n/g, " "); 
+    console.log("final prompt:", userInput);
+    // API stuff:
     const response = await fetch("http://127.0.0.1:8000/ask", {
         method: 'POST', //POST = send data (more secure), GET = fetch data
         headers: {
@@ -50,20 +55,26 @@ async function askAI(){ // fetches response from API
     addResponse(data.answer);
 }
 
-function promptFormatting(){ // gets form data from localStorage and formats prompt, may convert to backend later
+function promptBegin(){ // gets form data from localStorage and formats prompt, may convert to backend later
     const savedData = localStorage.getItem('settingsData'); // form data
-    promptBeginning = "Provide financial advice for a university student based on the following user settings. If data in additional fields is irrelevant, do not consider them:\n"
+    promptBeginning = "<THE CONTEXT> Provide financial advice for a university student based on the following user settings. If data in additional fields is irrelevant, do not consider them: <USER SPECIFIC DETAILS>\n"
     if (savedData) {
         const data = JSON.parse(savedData);
         for (const [key, value] of Object.entries(data)){
             promptBeginning += `${key}: ${value}\n`
         }
-        console.log("beginning prompt:", promptBeginning);
         return promptBeginning;
     }else{
         alert("settings section is empty / or not working!")
         return userInput;
     }
+}
+function promptPreprocessing(userInput){ // the main preprossessing function
+    userInput = "<QUESTION> This is the user question: "+userInput+"\n"
+    return userInput;
+}
+function promptEnding(){ // NOTE: this function is a bit redundant
+    return "\n <END FORMAT> Include a referencing section at the end with credible sources used or for further reading."
 }
 function addResponse(text){ // adds AI response to chatbox
     const messageDiv = document.createElement('div');
