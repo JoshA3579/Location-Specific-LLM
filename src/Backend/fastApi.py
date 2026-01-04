@@ -4,11 +4,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from src.Ai_model import BasicModel
-import Nominatim # getting an address
+import nominatim # getting an address
 import overpy # OpenStreetMap API
+from contextlib import asynccontextmanager
 
 
 app = fastapi.FastAPI() # initialise API
+origins = [
+    "http://127.0.0.1:5500",
+    "http://localhost:5500",
+]
 app.add_middleware( # allows frontend to communicate with api (backend)
     CORSMiddleware,
     allow_origins=["*"],
@@ -18,37 +23,10 @@ app.add_middleware( # allows frontend to communicate with api (backend)
 )
 class UserQuery(pydantic.BaseModel): # structure of frontend query
     question: str
+    history:list[dict] = []
 
-geolocator = Nominatim(user_agent="my_financial_plan_app")
 
-def get_location_context(city_name): # returns the full location details
-    location = geolocator.geocode(city_name, addressdetails=True) # gets details
-    
-    if location:
-        details = location.raw.get('address', {}) # extract address details
-        return { # return format:
-            "address": location.address,
-            "country": details.get('country'),
-            "state": details.get('state'),
-            "latitude": location.latitude,
-            "longitude": location.longitude
-        }
-    return None
 
-def get_nearby_pois(lat, lon, radius=1000, searchVals=["grocery","convenience"]): # returns nearby points of interest
-    #LIMITATION: need a way to pass the categories dynamically.
-    #LIMITATION: radius is the same for all values
-    api = overpy.Overpass()
-    query = """"""
-    for val in searchVals:
-        query += f'node["{val}"](around:{radius},{lat},{lon});\n' # searches for v
-
-    result = api.query(f"""
-        {query}
-    );
-    out body;
-    """)
-    return result.nodes
 
 #app.mount("/static", StaticFiles(directory="src/Website/HTML"), name="static")
 
@@ -57,17 +35,50 @@ def get_nearby_pois(lat, lon, radius=1000, searchVals=["grocery","convenience"])
 #    # This sends your HTML file to the browser
 #    return FileResponse('src/Website/HTML/ChatPage.html')
 # *** API ENDPOINTS BELOW ***
-@app.post("/ask") # endpoint for user queries
+modelPath = "./results/checkpoint-2000"
+baseModelId = "meta-llama/Llama-3.2-3B-Instruct"
+
+@asynccontextmanager
+async def lifespan(app: fastapi.FastAPI):
+    # --- Startup: Runs when the server starts ---
+    print(f"Starting up: Loading {baseModelId} with adapters from {modelPath}...")
+    
+    # Assuming BasicModel is your helper class/module
+    # We load it here once so it stays in VRAM
+    BasicModel.loadModel(modelPath, baseModelId)
+    
+    print("Model is ready for queries.")
+    
+    yield  # The API stays here while it's running
+    
+    # --- Shutdown: Runs when you stop the server (Ctrl+C) ---
+    print("Shutting down: Cleaning up resources...")
+    # Optional: If you want to clear GPU memory specifically
+    # import torch; torch.cuda.empty_cache()
+
+# 4. Initialize FastAPI with Lifespan and CORS
+app = fastapi.FastAPI(lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], 
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+@app.post("/ask") # endpoint for user queries@app.post("/ask") # endpoint for user queries
 async def process_question(data: UserQuery):
     query = data.question
+    print(f"Received question: {data}")
     # 2. processing section / AI model logic!!!
-    answer = BasicModel.oneQuery(query)
+    answer = BasicModel.askModel(query, data.history)
 
 
     return{
         "answer": answer,
         "status": "success"
     }
+    
 
 
 # to-do list:
@@ -76,5 +87,5 @@ async def process_question(data: UserQuery):
 # make settings data secure (not publically visible in frontend code)
 # settings
 
-
+# pick a random number between 1-5
 # uvicorn src."Backend".fastApi:app --reload

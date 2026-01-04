@@ -3,3 +3,4 @@ src/Data/Training Data/
 _pycache__/
 results/
 Img/
+offload/

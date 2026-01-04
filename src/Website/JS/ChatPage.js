@@ -37,11 +37,11 @@ function addQuery(){ // adds user question to chatbox
 async function askAI(){ // fetches response from API
     userInput = document.getElementById('messageInput').value //textbox value
     document.getElementById('messageInput').value = "" // clear textbox
-    userInput = promptBegin()+promptPreprocessing(userInput)+promptEnding()
+    //userInput = promptBegin()+promptPreprocessing(userInput)+promptEnding()
     // General preprocessing:
     userInput = userInput.trim(); 
     //userInput = userInput.replace(/\n/g, " "); 
-    console.log("final prompt:", userInput);
+    //console.log("final prompt:", userInput);
     // API stuff:
     const response = await fetch("http://127.0.0.1:8000/ask", {
         method: 'POST', //POST = send data (more secure), GET = fetch data
@@ -51,7 +51,7 @@ async function askAI(){ // fetches response from API
         body: JSON.stringify({ question: userInput }) // requests payload
     });
     const data = await response.json(); // JSON response
-    console.log("response: ", data.answer);
+    //console.log("response: ", data.answer);
     addResponse(data.answer);
 }
 
@@ -74,7 +74,7 @@ function promptPreprocessing(userInput){ // the main preprossessing function
     return userInput;
 }
 function promptEnding(){ // NOTE: this function is a bit redundant
-    return "\n <END FORMAT> Include a referencing section at the end with credible sources used or for further reading."
+    return "\n <END FORMAT> Include a referencing section at the end with credible sources used or for further reading. DO NOT INCLUDE ANY OF THE TAGS IN THE RESPONSE, only the response"
 }
 function addResponse(text){ // adds AI response to chatbox
     const messageDiv = document.createElement('div');
@@ -88,5 +88,4 @@ function addResponse(text){ // adds AI response to chatbox
 
 function returnLocationArea(){ // function to get location area and return places nearby
     const savedData = localStorage.getItem('settingsData'); // form data
-    savedData.
 }
