@@ -84,3 +84,9 @@ function addResponse(text){ // adds AI response to chatbox
     messages.appendChild(messageDiv);
     messages.scrollTop = messages.scrollHeight;
 }
+
+
+function returnLocationArea(){ // function to get location area and return places nearby
+    const savedData = localStorage.getItem('settingsData'); // form data
+    savedData.
+}
