@@ -1,1 +1,5 @@
 src/Data/Training Data/
+.venv/
+_pycache__/
+results/
+Img/

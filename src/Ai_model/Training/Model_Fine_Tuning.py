@@ -36,7 +36,7 @@ def tokenizeFunc(examples): # exampe parameter is just a placeholder for the act
         texts,
         padding="max_length",
         truncation=True,
-        max_length=512
+        max_length=256 # reduced from 512 due to speed
     )
     # Add labels for causal language modeling
     tokenized["labels"] = tokenized["input_ids"].copy() # labels are the same as input ids in this case, causes an error otherwise
@@ -94,18 +94,17 @@ trainingArgs = TrainingArguments(
     output_dir="./results",
     logging_dir="./logs", # training progress tracking
     per_device_train_batch_size=2,
-    per_device_eval_batch_size=4, # Random number put down for nowf
-    gradient_checkpointing=True, # saves memory on the backwards pass by recomputing activations instead of storing them, will take longer to process now !!!
+    per_device_eval_batch_size=2,
+    gradient_checkpointing=False, # Disabled for speed (enables if OOM)
     weight_decay=0.01,
-    eval_strategy="epoch", #
+    eval_strategy="no", # no is faster compared to steps or epoch
     save_steps=500,
     save_strategy="steps", # saves periodically
     logging_steps=10,
-    num_train_epochs=3, # number of dataset passes
+    num_train_epochs=1, # Reduced to 1 epoch
     fp16=True,  # Enable mixed precision training
     push_to_hub=False,
-    max_seq_length=512, # limits sequence size
-    max_steps=20000, # training limit
+    max_steps=2000, # Reduced from 20000 for faster testing
 )
 
 # Finetuning (via the trainer class):
