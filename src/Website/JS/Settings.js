@@ -1,18 +1,19 @@
 const settingsForm = document.getElementById('settingsForm');
-if (settingsForm) {
+if (settingsForm) { // if exit:
     settingsForm.addEventListener('submit', function(e) { // form submission
         e.preventDefault();
         const formData = new FormData(this);
         // Add form submission logic here
-        console.log('Form submitted with data:', Object.fromEntries(formData));
+        
+
+        const formDataObj = Object.fromEntries(formData); //to object
+        localStorage.setItem('settingsData', JSON.stringify(formDataObj)); // Save data
+        console.log('localStorage data:', localStorage.getItem('settingsData'));
         alert('Settings saved successfully!');
     });
-}
-// Save form data to localStorage
-const formDataObj = Object.fromEntries(formData);
-localStorage.setItem('settingsData', JSON.stringify(formDataObj)); // Save data
 
-// Retrieve and populate form on page load
+}
+// Retrieve and populate form on page load:
 window.addEventListener('load', function() {
     const savedData = localStorage.getItem('settingsData');
     if (savedData) {
@@ -23,3 +24,13 @@ window.addEventListener('load', function() {
         });
     }
 });
+
+async function submitData(){ // data from form to chatpage
+    const textVal = document.getElementById('textInput').value;
+    const locationVal = document.getElementById('locationInput').value;
+
+    console.log("Submitting data:", { text: textVal, location: locationVal });
+    
+    
+}
+submitData();
