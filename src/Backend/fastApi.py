@@ -69,7 +69,6 @@ app.add_middleware(
 @app.post("/ask") # endpoint for user queries@app.post("/ask") # endpoint for user queries
 async def process_question(data: UserQuery): # isnt called directly
     query = data.question
-    print(f"Received question: {data}")
     # 2. processing section / AI model logic!!!
     answer = BasicModel.askModel(query, data.history)
 

@@ -9,7 +9,6 @@ function addMessage(text, sender) { // sender: 'user' or 'ai'
     messageDiv.innerHTML = `<div class="message-content">${escapeHtml(text)}</div>`;
     container.appendChild(messageDiv);
     container.scrollTop = container.scrollHeight;
-    print("ADD MESSAGE FUNCTION TRIGGERED");
 
 }
 

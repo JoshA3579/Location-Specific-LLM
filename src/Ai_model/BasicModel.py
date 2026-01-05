@@ -1,10 +1,11 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, pipeline
 import torch
 import nominatim # getting an address
+import overpy
 from geopy.geocoders import Nominatim # OpenStreetMap API
 import peft 
-import os
-import bitsandbytes
+
+
 torch.cuda.empty_cache() # clears GPU memory
 # deviceId = 0 if torch.cuda.is_available() else -1 # 0 for GPU & -1 for CPU
 # meta-llama/Llama-3.2-3B-Instruct
@@ -31,12 +32,12 @@ def get_nearby_pois(lat, lon, radius=1000, searchVals=["grocery","convenience"])
     for val in searchVals:
         query += f'node["{val}"](around:{radius},{lat},{lon});\n' # searches for v
 
-    resuoneQuerylt = api.query(f"""
+    responseQuery = api.query(f"""
         {query}
     );
     out body;
     """)
-    return result.nodes
+    return responseQuery.nodes # not tested!!!
 
 
 def genericConvers(): 
