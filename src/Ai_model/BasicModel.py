@@ -88,7 +88,6 @@ def askModel(question: str, history: list[dict]):
     messages = [
         {"role": "system", "content": "You are a helpful financial advisor for UK students."}
     ]
-    print("history ", history)
     if len(history) < 4:
         messages.extend(history) # all previous questions
     else:
@@ -109,14 +108,10 @@ def askModel(question: str, history: list[dict]):
         repetition_penalty=1.2,
         temperature=0.7,
     )
-    
-    #with torch.no_grad(): # disables gradient calc for resources
-        #outputs = model.generate(outputs, max_new_tokens=200, do_sample=True, temperature=0.7)
-    answer = tokenizer.decode(outputs[0], skip_special_tokens=True) # decodes token
-    if "assistant" in answer:
-        answer =  answer.split("assistant")[1].strip() # cleans the response
-        #answer = answer.split("user")[1].strip()
 
+    # Only decode newly generated tokens (exclude the prompt to avoid echoing history)
+    generated_tokens = outputs[0][tokenized_chat.shape[-1]:]
+    answer = tokenizer.decode(generated_tokens, skip_special_tokens=True).strip()
 
     return answer
 

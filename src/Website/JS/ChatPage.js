@@ -1,5 +1,6 @@
 const input = document.getElementById('messageInput');
 const container = document.getElementById('messagesContainer');
+const messageHistory = []; // Track conversation history
 
 
 function addMessage(text, sender) { // sender: 'user' or 'ai'
@@ -7,7 +8,9 @@ function addMessage(text, sender) { // sender: 'user' or 'ai'
     messageDiv.className = `message ${sender}`;
     messageDiv.innerHTML = `<div class="message-content">${escapeHtml(text)}</div>`;
     container.appendChild(messageDiv);
-    container.scroaskAIllTop = container.scrollHeight;
+    container.scrollTop = container.scrollHeight;
+    print("ADD MESSAGE FUNCTION TRIGGERED");
+
 }
 
 function escapeHtml(text) {
@@ -30,6 +33,8 @@ function addQuery(){ // adds user question to chatbox
     const messageDiv = document.createElement('div'); 
     messageDiv.className = `message user`; // user class
     messageDiv.innerHTML = `<div class="message-content">${escapeHtml(userInput)}</div>`;
+    messageHistory.push({ role: 'user', content: userInput }); // updates history
+
     messages = document.getElementById('messagesContainer');
     messages.appendChild(messageDiv); // adds users question
     messages.scrollTop = messages.scrollHeight;
@@ -48,7 +53,7 @@ async function askAI(){ // fetches response from API
         headers: {
             'Content-Type': 'application/json'
         }, // this says the format, json and stuff
-        body: JSON.stringify({ question: userInput }) // requests payload
+        body: JSON.stringify({ question: userInput, history: messageHistory.slice(-2) }) // requests payload
     });
     const data = await response.json(); // JSON response
     //console.log("response: ", data.answer);
@@ -80,6 +85,7 @@ function addResponse(text){ // adds AI response to chatbox
     const messageDiv = document.createElement('div');
     messageDiv.className = `message ai`;
     messageDiv.innerHTML = `<div class="message-content">${escapeHtml(text)}</div>`;
+    messageHistory.push({ role: 'assistant', content: text }); // updates history
     messages = document.getElementById('messagesContainer');
     messages.appendChild(messageDiv);
     messages.scrollTop = messages.scrollHeight;
