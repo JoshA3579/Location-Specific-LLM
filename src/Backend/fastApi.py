@@ -81,7 +81,7 @@ async def process_question(data: UserQuery): # isnt called directly
 
 
 # to-do list:
-# model utilizes past queries in the conversation (chat history)
+# model utilizes past queries in the conversation (chat history) DONE
 # settings page data saves temporarily and is used to modify AI responses.
 # make settings data secure (not publically visible in frontend code)
 # settings

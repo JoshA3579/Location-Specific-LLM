@@ -59,7 +59,7 @@ print("---- Prompt Construction & API Model Call ----")
 # --- Prompt Construction & API Model Call: ---
 prompt = f"/no_think Context: {context}\n\nQuestion: {query}\n\nAnswer only based on the provided context. \n\nRelevant Information from Vector DB: "
 ##{retreived_data}
-ModelResponse = queryModel(model_name, prompt, options={"max_tokens": 500})
+ModelResponse = queryModel(model_name, prompt, options={"max_tokens": 500}) 
 print("---- Model Response ----")
 print(ModelResponse)
 
