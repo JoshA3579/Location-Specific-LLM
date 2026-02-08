@@ -5,6 +5,7 @@ import overpy
 from geopy.geocoders import Nominatim # OpenStreetMap API
 import peft 
 
+### File containing Functions to load and use the model
 
 torch.cuda.empty_cache() # clears GPU memory
 # deviceId = 0 if torch.cuda.is_available() else -1 # 0 for GPU & -1 for CPU
@@ -62,7 +63,7 @@ def oneQuery(userInput : str):
     return response[0]["generated_text"][-1]["content"]
 
 
-def loadModel(modelPath: str, baseModel:str):
+def loadModel(modelPath: str, baseModel:str): # loads the model with optimization and tokenizer loading
     print("Loading model...")
     global tokenizer, model
     tokenizer = AutoTokenizer.from_pretrained(baseModel)
@@ -85,9 +86,9 @@ def loadModel(modelPath: str, baseModel:str):
     print("Model is ready")
 
 
-def askModel(question: str, history: list[dict]):
+def askModel(question: str, history: list[dict]): # legacy version of loadModel that loads the model for each question (not ideal)
     messages = [
-        {"role": "system", "content": "You are a helpful financial advisor for UK students."}
+        {"role": "system", "content": "You are a helpful financial advisor. Format responses with clear line breaks and newlines between sections. With responses in a clear format for each section, separated by a blank line. For example:\nSection 1: [content]\n\nSection 2: [content]\n\nSection 3: [content]"}
     ]
     if len(history) < 4:
         messages.extend(history) # all previous questions
@@ -107,13 +108,14 @@ def askModel(question: str, history: list[dict]):
         max_new_tokens=250,
         pad_token_id=tokenizer.eos_token_id,
         repetition_penalty=1.2,
-        temperature=0.7,
+        temperature=0.9, # "Randomness" of the model, higher is more random
     )
 
     # Only decode newly generated tokens (exclude the prompt to avoid echoing history)
     generated_tokens = outputs[0][tokenized_chat.shape[-1]:]
     answer = tokenizer.decode(generated_tokens, skip_special_tokens=True).strip()
-
+    answer = answer.replace("However,", "\nHowever,")
+    answer = answer.replace("Additionally,", "\nAdditionally,")
     return answer
 
 tokenizer = None

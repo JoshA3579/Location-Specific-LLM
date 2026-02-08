@@ -1,8 +1,6 @@
 
 import ollama
-import chromadb
-import re
-
+# API_Call.py: 
 def queryModel(model_name, prompt, options={}):
     try:
         response = ollama.generate(
@@ -33,7 +31,7 @@ def db_return(collection, query_vector):
     )
     return results
 
-model_name = "hf.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF:Q4_K_M"
+model_name = "hf.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF:Q4_K_M" #
 #"hf.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF:Q4_K_M"
 #"hf.co/unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF:Q4_K_M"  ntu
 context = "this is a test context for the ollama model"

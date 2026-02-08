@@ -86,5 +86,5 @@ async def process_question(data: UserQuery): # isnt called directly
 # make settings data secure (not publically visible in frontend code)
 # settings
 
-# pick a random number between 1-5
+# Command to load the API:
 # uvicorn src."Backend".fastApi:app --reload
