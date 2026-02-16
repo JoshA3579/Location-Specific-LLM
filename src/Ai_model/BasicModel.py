@@ -3,6 +3,7 @@ import torch
 import nominatim # getting an address
 import overpy
 from geopy.geocoders import Nominatim # OpenStreetMap API
+import requests
 import peft 
 
 ### File containing Functions to load and use the model
@@ -11,35 +12,84 @@ torch.cuda.empty_cache() # clears GPU memory
 # deviceId = 0 if torch.cuda.is_available() else -1 # 0 for GPU & -1 for CPU
 # meta-llama/Llama-3.2-3B-Instruct
 geolocator = Nominatim(user_agent="my_financial_plan_app")
-def get_location_context(city_name): # returns the full location details
-    location = geolocator.geocode(city_name, addressdetails=True) # gets details
+
+
+tools = [
+    {
+        "type": "overpass_query",
+        "function": {
+            "name": "get_location-specific-data",
+            "description": "Get N-specific ameneties, roads, buildings, etc. Use when the user asks about real places, nearby things, or map data.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "location": {
+                        "type": "string",
+                        "description": "The place name e.g 'Manchester', 'Warsaw' or the address",
+                    },
+                    "amenity": {
+                        "type": "string",
+                        "description": "What to search for e.g: 'Supermarket', 'pharmacy', 'corner shop'"
+                    },
+                        "additional-Info": {
+                            "type": "string",
+                            "description": "Any additional information needed for the search, this can be a range of criteria like: 'vegetarian', 'walking distance', 'cyclable', 'free-range'"
+                        }
+                    },
+                    "required": ["location", "amenity", "additional-Info"]
+                }
+            },
+        },
+]
+
+
+
+def overpassSearch(address, distance, amenity):
+    overpassUrl = "http://overpass-api.de/api/interpreter"
     
-    if location:
-        details = location.raw.get('address', {}) # extract address details
-        return { # return format:
-            "address": location.address,
-            "country": details.get('country'),
-            "state": details.get('state'),
-            "latitude": location.latitude,
-            "longitude": location.longitude
-        }
-    return None
+    coords = addr2Coords(address)
+    if not coords:
+        return {"error": f"Could not find coords for {address}"}
+    
+    lat = coords.latitude
+    lon = coords.longitude
+    #tags = {"shop":True}
+    #shops = osmnx.features_from_point(
+    #    (lat,long),
+    #    tags=tags,
+    #    dist = 1000 # km
+    #)
 
-def get_nearby_pois(lat, lon, radius=1000, searchVals=["grocery","convenience"]): # returns nearby points of interest
-    #LIMITATION: need a way to pass the categories dynamically.
-    #LIMITATION: radius is the same for all values
-    api = overpy.Overpass()
-    query = """"""
-    for val in searchVals:
-        query += f'node["{val}"](around:{radius},{lat},{lon});\n' # searches for v
-
-    responseQuery = api.query(f"""
-        {query}
-    );
+    overpass_query = f"""
+    [out:json][timeout:25];
+    node["amenity"="{amenity}"]
+        (around:{distance},{lat},{lon});
     out body;
-    """)
-    return responseQuery.nodes # not tested!!!
+    """
 
+    try:
+        response = requests.get(overpassUrl, params={'data': overpass_query})
+        decoded_data = response.json()
+        print("response: ")
+        print(decoded_data)
+
+        return(decoded_data)
+    
+    except Exception as e:
+        print("Overpass resonse error!!!")
+        return {"error":str(e)}
+
+
+def addr2Coords(address):
+    try:
+        geolocator = Nominatim(user_agent="My_App") # creates the geolocator
+        coords = geolocator.geocode(address) # returns the coords
+        # coords contains place id, lat, long, display name, type, bounding box, address
+        return coords
+    
+    except Exception as e:
+        print("Error: "+e)
+        return None
 
 def genericConvers(): 
     pipe = pipeline(task="text-generation", model="meta-llama/Llama-3.2-3B-Instruct", dtype="auto", device_map="auto")
@@ -97,7 +147,8 @@ def askModel(question: str, history: list[dict]): # legacy version of loadModel 
     messages.append({"role": "user", "content": question})
 
     tokenized_chat = tokenizer.apply_chat_template(
-        messages, 
+        messages,
+        tools=tools,
         tokenize=True, 
         add_generation_prompt=True, 
         return_tensors="pt"
