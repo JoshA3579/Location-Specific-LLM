@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from src.Ai_model import BasicModel
-import nominatim # getting an address
+#import nominatim # getting an address
 import overpy # OpenStreetMap API
 from contextlib import asynccontextmanager
 
@@ -88,3 +88,5 @@ async def process_question(data: UserQuery): # isnt called directly
 
 # Command to load the API:
 # uvicorn src."Backend".fastApi:app --reload
+
+# python -m uvicorn src.Backend.fastApi:app --reload
