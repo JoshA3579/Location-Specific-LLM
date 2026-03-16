@@ -7,12 +7,17 @@ from src.Ai_model import BasicModel
 #import nominatim # getting an address
 import overpy # OpenStreetMap API
 from contextlib import asynccontextmanager
+import os
 
 
+os.environ["PYTORCH_ALLOC_CONF"] = "expandable_segments:True"
+# CORS middleware
 app = fastapi.FastAPI() # initialise API
 origins = [
     "http://127.0.0.1:5500",
     "http://localhost:5500",
+    "http://127.0.0.1:5000",  
+    "http://localhost:5000",
 ]
 app.add_middleware( # allows frontend to communicate with api (backend)
     CORSMiddleware,
@@ -35,13 +40,15 @@ class UserQuery(pydantic.BaseModel): # structure of frontend query
 #    # This sends your HTML file to the browser
 #    return FileResponse('src/Website/HTML/ChatPage.html')
 # *** API ENDPOINTS BELOW ***
-modelPath = "./results/checkpoint-2000"
+modelPath = "results/checkpoint-500"
 baseModelId = "meta-llama/Llama-3.2-3B-Instruct"
 
 @asynccontextmanager
 async def lifespan(app: fastapi.FastAPI):
     # --- Startup: Runs when the server starts ---
     print(f"Starting up: Loading {baseModelId} with adapters from {modelPath}...")
+
+    os.environ["PYTORCH_ALLOC_CONF"] = "expandable_segments:True" #dynamic memory allocation (GPU is at limit)
     
     # Assuming BasicModel is your helper class/module
     # We load it here once so it stays in VRAM
@@ -68,16 +75,21 @@ app.add_middleware(
 )
 @app.post("/ask") # endpoint for user queries@app.post("/ask") # endpoint for user queries
 async def process_question(data: UserQuery): # isnt called directly
-    query = data.question
-    # 2. processing section / AI model logic!!!
-    answer = BasicModel.askModel(query, data.history)
+    try:
+        # 2. processing section / AI model logic!!!
+        answer = BasicModel.askModel(data.question, data.history)
 
 
-    return{
-        "answer": answer,
-        "status": "success"
-    }
-    
+        return{
+            "answer": answer,
+            "status": "success"
+        }
+    except Exception as e:
+        print("Error processing question:", e)
+        return {
+            "answer": "Sorry, there was an error processing your question.",
+            "status": "error"
+        }
 
 
 # to-do list:
@@ -87,6 +99,6 @@ async def process_question(data: UserQuery): # isnt called directly
 # settings
 
 # Command to load the API:
-# uvicorn src."Backend".fastApi:app --reload
+# #####uvicorn src."Backend".fastApi:app --reload jklhfhjk
 
 # python -m uvicorn src.Backend.fastApi:app --reload

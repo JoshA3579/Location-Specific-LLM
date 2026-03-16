@@ -7,7 +7,7 @@ import requests
 import peft
 import json
 import re 
-
+import gc
 ### File containing Functions to load and use the model
 
 torch.cuda.empty_cache() # clears GPU memory
@@ -115,43 +115,28 @@ def oneQuery(userInput : str): # test call, legacy now due to being inefficient.
     return response[0]["generated_text"][-1]["content"]
 
 
-def loadModel(modelPath: str, baseModel:str): # loads the model with optimization and tokenizer loading
-    print("Loading model...")
-    global tokenizer, model
-    tokenizer = AutoTokenizer.from_pretrained(baseModel)
-    
-    quantization_config = BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_type=torch.float16,
-        bnb_4bit_use_double_quant=True,
-    )
-    baseModel = AutoModelForCausalLM.from_pretrained(
-        baseModel,
-        device_map="auto",
-        quantization_config=quantization_config, # glorified compression settings, reducing the size of weights, parameters, ...
-        offload_folder="/home/joshyeayea/Documents/Final_Year_Project/GIthub Clone Repo/AI-based-tool-for-location-specific-plans-for-financial-planning/src/Ai_model/offload", # folder to offload weights
+def loadModel(modelPath: str, baseModel:str): # loads the model with optimization and tokenizer loadin
+    global model, tokenizer
+    gc.collect()
+    torch.cuda.empty_cache()
+    # temporary fix due to memory issues:
+    tokenizer = AutoTokenizer.from_pretrained("meta-llama/Llama-3.2-3B-Instruct")
+    model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.2-3B-Instruct")
 
-    )
-    model = peft.PeftModel.from_pretrained(baseModel, modelPath) # loads LoRA weights
+
+
+    model.eval()
     print("Model is ready")
 
 
+
+
 def askModel(user_query: str, history: list[dict]): # where the question is asked from the api.
+    device = next(model.parameters()).device 
     messages = [
-        {
-            "role": "system", 
-            "content": "You are a helpful financial planning assistant. When users ask about real places, nearby locations, or specific amenities (like supermarkets, pharmacies, restaurants), respond with: TOOL_CALL: location=[], amenity=[]. Otherwise, answer their question normally."
-        } # format!
+        {"role": "system", "content": "You are a helpful financial advisor for UK students."}
     ]
-    tools = [{"name":"overpassSearch",
-              "parameters": {"type":"object","properties":{}}
-              },
-              {"name":"test_tool",
-               "description": "a test",
-               "parameters": {"type":"object","properties":{}}
-               }
-            ]
+
     if len(history) < 4:# History
         messages.extend(history) # all previous questions
     else:
@@ -160,12 +145,13 @@ def askModel(user_query: str, history: list[dict]): # where the question is aske
 
     tokenized_chat = tokenizer.apply_chat_template(
         messages,
-        tools=tools, 
+        #tools=tools, 
         tokenize=True, # text converted to token id instead of plain text
         add_generation_prompt=True, # tells model to respond
         return_tensors="pt" # pytorch tensor result
-    ).to(model.device) # converts response to the models template (llama 3.2)
+    ).to("cuda")
     
+
     outputs = model.generate(
         tokenized_chat,  # text
         max_new_tokens=250, # limits response

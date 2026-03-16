@@ -47,16 +47,28 @@ async function askAI(){ // fetches response from API
     //userInput = userInput.replace(/\n/g, " "); 
     //console.log("final prompt:", userInput);
     // API stuff:
-    const response = await fetch("http://127.0.0.1:8000/ask", {
-        method: 'POST', //POST = send data (more secure), GET = fetch data
-        headers: {
-            'Content-Type': 'application/json'
-        }, // this says the format, json and stuff
-        body: JSON.stringify({ question: userInput, history: messageHistory.slice(-2) }) // requests payload
-    });
-    const data = await response.json(); // JSON response
-    //console.log("response: ", data.answer);
-    addResponse(data.answer);
+    try{
+        const response = await fetch("http://127.0.0.1:8000/ask", {
+            method: 'POST', //POST = send data (more secure), GET = fetch data
+            headers: {
+                'Content-Type': 'application/json'
+            }, // this says the format, json and stuff
+            body: JSON.stringify({ 
+                question: userInput,    // ← "question"
+                history: messageHistory.slice(-2) 
+            }) // requests payload
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json(); // JSON response
+        //console.log("response: ", data.answer);
+        addResponse(data.answer);
+    } catch (error){
+        console.error("Error fetching AI response:", error);
+    }
 }
 
 function promptBegin(){ // gets form data from localStorage and formats prompt, may convert to backend later

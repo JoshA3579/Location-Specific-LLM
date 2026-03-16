@@ -72,8 +72,11 @@ nf4Config = BitsAndBytesConfig( # 4-bit Quantization:
 #Loading the model:
 model = AutoModelForCausalLM.from_pretrained(
     modelName,
-    quantization_config = nf4Config,
-    device_map="auto" # assigns to GPU (if available)
+    quantization_config=nf4Config,
+    device_map="auto",
+    offload_folder="src/Ai_model/offload",
+    offload_state_dict=True,
+    max_memory={"0":"5200MB", "cpu":"32GB"} if torch.cuda.is_available() else None,
 )
 print("### Model Loaded ###")
 
@@ -96,19 +99,20 @@ print("### LoRA Config Done ###")
 trainingArgs = TrainingArguments(
     output_dir="./results/Recipes-2",
     logging_dir="./logs", # training progress tracking
-    per_device_train_batch_size=5,
-    per_device_eval_batch_size=5,
-    gradient_checkpointing=True,  # Enable for memory efficiency
-    gradient_accumulation_steps=2, 
+    per_device_train_batch_size=1,
+    per_device_eval_batch_size=1,
+    gradient_checkpointing=True,
+    gradient_accumulation_steps=4,
     weight_decay=0.01,
     eval_strategy="steps",
     eval_steps=5000,
-
-    save_strategy="epoch", # saves periodically
+    save_strategy="epoch",
     logging_steps=1000,
     num_train_epochs=1,
     fp16=True,
     push_to_hub=False,
+    dataloader_num_workers=2,
+    report_to="none",
 )
 
 # Finetuning (via the trainer class):
