@@ -20,7 +20,7 @@ function escapeHtml(text) {
 
 input.addEventListener('keypress', (e) => {
     if (e.key === 'Enter'){
-        console.log("enter pressed")
+        //console.log("enter pressed")
         addQuery()
         askAI()
     }

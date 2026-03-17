@@ -154,7 +154,7 @@ def askModel(user_query: str, history: list[dict]): # where the question is aske
 
     outputs = model.generate(
         tokenized_chat,  # text
-        max_new_tokens=250, # limits response
+        max_new_tokens=100, # limits response
         pad_token_id=tokenizer.eos_token_id,
         repetition_penalty=1.1, # higher = less repetition
         do_sample=True, # required for temperature, if false will do "greedy search"

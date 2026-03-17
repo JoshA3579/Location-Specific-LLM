@@ -40,7 +40,7 @@ class UserQuery(pydantic.BaseModel): # structure of frontend query
 #    # This sends your HTML file to the browser
 #    return FileResponse('src/Website/HTML/ChatPage.html')
 # *** API ENDPOINTS BELOW ***
-modelPath = "results/checkpoint-500"
+modelPath = "./results/checkpoint-2000"
 baseModelId = "meta-llama/Llama-3.2-3B-Instruct"
 
 @asynccontextmanager
@@ -75,21 +75,17 @@ app.add_middleware(
 )
 @app.post("/ask") # endpoint for user queries@app.post("/ask") # endpoint for user queries
 async def process_question(data: UserQuery): # isnt called directly
-    try:
-        # 2. processing section / AI model logic!!!
-        answer = BasicModel.askModel(data.question, data.history)
+
+    # 2. processing section / AI model logic!!!
+    answer = BasicModel.askModel(data.question, data.history) # problem
+    print(f"Question: {data.question}\nAnswer: {answer}\n")
 
 
-        return{
-            "answer": answer,
-            "status": "success"
-        }
-    except Exception as e:
-        print("Error processing question:", e)
-        return {
-            "answer": "Sorry, there was an error processing your question.",
-            "status": "error"
-        }
+    return{
+        "answer": answer,
+        "status": "success"
+    }
+
 
 
 # to-do list:
