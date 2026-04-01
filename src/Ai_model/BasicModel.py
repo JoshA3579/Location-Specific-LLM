@@ -121,6 +121,7 @@ def loadModel(modelPath: str, baseModel:str): # loads the model with optimizatio
     torch.cuda.empty_cache()
     # temporary fix due to memory issues:
     tokenizer = AutoTokenizer.from_pretrained("meta-llama/Llama-3.2-3B-Instruct")
+    print(f"tokeizer: {tokenizer}")
     model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.2-3B-Instruct")
 
 
@@ -132,7 +133,8 @@ def loadModel(modelPath: str, baseModel:str): # loads the model with optimizatio
 
 
 def askModel(user_query: str, history: list[dict]): # where the question is asked from the api.
-    device = next(model.parameters()).device 
+    global model, tokenizer
+    
     messages = [
         {"role": "system", "content": "You are a helpful financial advisor for UK students."}
     ]
@@ -142,7 +144,7 @@ def askModel(user_query: str, history: list[dict]): # where the question is aske
     else:
         messages.extend(history[-4:]) # last 4 questions
     messages.append({"role": "user", "content": user_query})
-
+    print(f"tokeizer: {tokenizer}")
     tokenized_chat = tokenizer.apply_chat_template(
         messages,
         #tools=tools, 
@@ -150,9 +152,10 @@ def askModel(user_query: str, history: list[dict]): # where the question is aske
         add_generation_prompt=True, # tells model to respond
         return_tensors="pt" # pytorch tensor result
     ).to("cuda")
+    print("ask model before tokenized chat outputs")
     
 
-    outputs = model.generate(
+    outputs = model.generate( # ERROR HERE, maybe tokenizer error?
         tokenized_chat,  # text
         max_new_tokens=100, # limits response
         pad_token_id=tokenizer.eos_token_id,
@@ -161,6 +164,7 @@ def askModel(user_query: str, history: list[dict]): # where the question is aske
         top_p = 0.95,
         temperature=0.8, # "Randomness" of the model, higher is more random
     ) # model input, processing & output
+    print("after :)")
 
     # Only decode newly generated tokens (exclude the prompt to avoid echoing history)
     generated_tokens = outputs[0][tokenized_chat.shape[-1]:] # most recent generation

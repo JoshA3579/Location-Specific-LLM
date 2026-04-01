@@ -47,6 +47,7 @@ print("---- DB Preprocessing ----")
 modelName = ""
 
 
+
 print("---- DB Retrieval ----")
 # ---DB Retrieval: ---
 
@@ -60,4 +61,7 @@ prompt = f"/no_think Context: {context}\n\nQuestion: {query}\n\nAnswer only base
 ModelResponse = queryModel(model_name, prompt, options={"max_tokens": 500}) 
 print("---- Model Response ----")
 print(ModelResponse)
+
+
+
 

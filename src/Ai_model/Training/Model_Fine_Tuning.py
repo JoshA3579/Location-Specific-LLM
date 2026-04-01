@@ -2,34 +2,50 @@ import os
 os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True" # dynamic memory allocation for cuda on the GPU, need to research!!!
 from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments, BitsAndBytesConfig
 import transformers
-from datasets import load_dataset
+import datasets
+from datasets import load_dataset, Value
 import torch
 from peft import LoraConfig, get_peft_model
 import bitsandbytes as bnb
 import json
 ###Parameters that need changing for each dataset:###
+modelName = "meta-llama/Llama-3.2-3B-Instruct"
+
 examples = {
-    "Title": ["Dish Name"],
-    "Cleaned_Ingredients": ["List of Ingredients"],
-    "Instructions":["Step by Step Instructions"]
+    "title": ["Dish Name"],
+    "cleaned_Ingredients": ["List of Ingredients"],
+    "instructions":["Step by Step Instructions"]
 }
 
 dataFiles = {
-    "train": "src/Data/Training Data/recipe-ngl-llama2-train.json",
-    "test": "src/Data/Training Data/recipe-ngl-llama2-test.json"
+    "train": "src/Data/Training Data/Recipes/recipe-ngl-llama2-train.json",
+    "test": "src/Data/Training Data/Recipes/recipe-ngl-llama2-test.json"
     }
-dataset = load_dataset("json", data_files=dataFiles)
+
+var_features = datasets.Features({
+    'Title': Value("string"),
+    'Ingredients': Value("string"),
+    'Instructions': Value("string"),
+    'Cleaned_Ingredients': Value("string"),
+    'Image_Name': Value("string"),
+    'Unnamed: 0': Value("int64"),
+    'product_name': Value("string"),
+    'category_name': Value("string"),
+    'price_gbp': Value("float64"),
+    'is_own_brand': Value("bool"),
+    'supermarket_name': Value("string"),
+    'capture_date': Value("string"),
+    'price_unit_gbp': Value("float64"),
+    'unit': Value("string"),
+})
 
 ###General Code:###
-def tokenizeFunc(examples): # converts raw text to a token sequence (Example dosent matter)
-    # needs to be variable based on the column values
+def tokenizeFunc(examples): # converts raw text to a token sequence 
+
     # note to self: dont put a print in here (crashes :/)
-
-
-
     texts = [
-        f"### Title & Ingredients:\n{title}\n\nIngredients:\n{ingredients}\n\n### Instructions:\n{directions}"
-        for title, ingredients, directions in zip(
+        f" title:\n{t}\n\n, ingredients:\n{i}\n\n, distructions:\n{ins}"
+        for t, i, ins in zip(
             examples["title"],
             examples["ingredients"],
             examples["directions"],
@@ -42,17 +58,19 @@ def tokenizeFunc(examples): # converts raw text to a token sequence (Example dos
         max_length=256 # reduced from 512 due to speed
     )
     # Add labels for causal language modeling
-    tokenized["labels"] = tokenized["input_ids"].copy() # labels are the same as input ids in this case, causes an error otherwise
+    tokenized["labels"] = [ids.copy() for ids in tokenized["input_ids"]]
     return tokenized
 
-print("tokenizer works")
-modelName = "meta-llama/Llama-3.2-3B-Instruct"
+train_size = 5000
+test_size = 500
 
-# Load & tokenize the dataset
+dataset = load_dataset("json", data_files=dataFiles, split="train")
+shuffled_dataset = dataset.shuffle(seed=42)
 
-dataset["test"] = dataset["test"].select(range(500))
-dataset["train"] = dataset["train"].select(range(min(20000, len(dataset["train"])))) # 30k limiting factor (so it won't ake 5 working days to finish)
-print("Train size:", len(dataset["train"]))
+train_data = shuffled_dataset.select(range(train_size))
+test_data = shuffled_dataset.select(range(train_size, train_size+test_size))
+
+
 
 #dataset["test"] = dataset["test"].select(range(min(2000, len(dataset["test"])))) # MAUAL EVAL
 
@@ -76,7 +94,7 @@ model = AutoModelForCausalLM.from_pretrained(
     device_map="auto",
     offload_folder="src/Ai_model/offload",
     offload_state_dict=True,
-    max_memory={"0":"5200MB", "cpu":"32GB"} if torch.cuda.is_available() else None,
+    max_memory={"cpu":"5200MB"} if torch.cuda.is_available() else None,
 )
 print("### Model Loaded ###")
 
@@ -92,7 +110,7 @@ torch.cuda.empty_cache()
 model.enable_input_require_grads()
 
 model = get_peft_model(model,LoraCon)
-model.config.use_cache = False  # Disable cache for gradient checkpointing, generate a minior incompatability error if true, also only useful with inferencing
+model.config.use_cache = False  # Disable cache for gradient checkpointing
 model.print_trainable_parameters()
 print("### LoRA Config Done ###")
 
@@ -123,5 +141,5 @@ trainer = Trainer( #  the training engine, handling training loop, eval, checkpo
     eval_dataset=tokenDataset["test"],
 )
 print("### Right before trainer.train()! ###")
-trainer.train()
+#trainer.train()
 print("### Trained!!!")
