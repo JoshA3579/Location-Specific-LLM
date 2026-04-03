@@ -1,13 +1,10 @@
 import os
 os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True" # dynamic memory allocation for cuda on the GPU, need to research!!!
 from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments, BitsAndBytesConfig
-import transformers
 import datasets
 from datasets import load_dataset, Value
 import torch
 from peft import LoraConfig, get_peft_model
-import bitsandbytes as bnb
-import json
 ###Parameters that need changing for each dataset:###
 modelName = "meta-llama/Llama-3.2-3B-Instruct"
 
@@ -17,40 +14,34 @@ examples = {
     "instructions":["Step by Step Instructions"]
 }
 
-dataFiles = {
-    "train": "src/Data/Training Data/Recipes/recipe-ngl-llama2-train.json",
-    "test": "src/Data/Training Data/Recipes/recipe-ngl-llama2-test.json"
-    }
-
-var_features = datasets.Features({
-    'Title': Value("string"),
-    'Ingredients': Value("string"),
-    'Instructions': Value("string"),
-    'Cleaned_Ingredients': Value("string"),
-    'Image_Name': Value("string"),
-    'Unnamed: 0': Value("int64"),
-    'product_name': Value("string"),
-    'category_name': Value("string"),
-    'price_gbp': Value("float64"),
-    'is_own_brand': Value("bool"),
-    'supermarket_name': Value("string"),
-    'capture_date': Value("string"),
-    'price_unit_gbp': Value("float64"),
-    'unit': Value("string"),
-})
+dataFile = "src/Data/Training Data/Recipes/kaggle_food_recipes-train.json",
 
 ###General Code:###
-def tokenizeFunc(examples): # converts raw text to a token sequence 
+def tokenizeFunc(examples): # text to tokens
+    #print(f"examples: {examples}")
+    
+    allColumns = list(examples.keys())
+    blacklist = ["id","url","timestamp","author_id", "license"]
+    validColumns = []
 
+    for col in allColumns: # adds each col
+        if col not in blacklist:
+            validColumns.append(col)
     # note to self: dont put a print in here (crashes :/)
-    texts = [
-        f" title:\n{t}\n\n, ingredients:\n{i}\n\n, distructions:\n{ins}"
-        for t, i, ins in zip(
-            examples["title"],
-            examples["ingredients"],
-            examples["directions"],
-        )
-    ] # zip to combine the 3 seperate columns
+    texts = []
+    ##print(f"columns {validColumns}")
+    #f" title:\n{t}\n\n, ingredients:\n{i}\n\n, instructions:\n{ins}"
+    ##print(len(examples))
+    for rowIndex in range(0,len(examples[validColumns[0]])):
+
+        entry = f""
+        for col in validColumns: # for each col...:
+                val = examples[col][rowIndex]
+                entry += f"{col}: {examples[col][rowIndex]}\n"
+            
+        #print(f"entry: {entry}")
+        texts.append(entry)
+    print(texts)
     tokenized = tokenizer( # words to numbers
         texts,
         padding="max_length",
@@ -64,7 +55,7 @@ def tokenizeFunc(examples): # converts raw text to a token sequence
 train_size = 5000
 test_size = 500
 
-dataset = load_dataset("json", data_files=dataFiles, split="train")
+dataset = load_dataset("json", data_files=dataFile, split="train")
 shuffled_dataset = dataset.shuffle(seed=42)
 
 train_data = shuffled_dataset.select(range(train_size))
