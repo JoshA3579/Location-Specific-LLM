@@ -4,7 +4,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingA
 import datasets
 from datasets import load_dataset, Value
 import torch
-from peft import LoraConfig, get_peft_model
+from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 ###Parameters that need changing for each dataset:###
 modelName = "meta-llama/Llama-3.2-3B-Instruct"
 
@@ -41,7 +41,7 @@ def tokenizeFunc(examples): # text to tokens
             
         #print(f"entry: {entry}")
         texts.append(entry)
-    print(texts)
+
     tokenized = tokenizer( # words to numbers
         texts,
         padding="max_length",
@@ -52,23 +52,25 @@ def tokenizeFunc(examples): # text to tokens
     tokenized["labels"] = [ids.copy() for ids in tokenized["input_ids"]]
     return tokenized
 
-train_size = 5000
-test_size = 500
+
+train_size = 6000
+test_size = int(train_size*0.1) # 10% of train
 
 dataset = load_dataset("json", data_files=dataFile, split="train")
-shuffled_dataset = dataset.shuffle(seed=42)
+split_dataset = dataset.train_test_split(test_size=0.1, seed=42)
 
-train_data = shuffled_dataset.select(range(train_size))
-test_data = shuffled_dataset.select(range(train_size, train_size+test_size))
+if len(split_dataset["train"]) > train_size:
+    split_dataset["train"] = split_dataset["train"].select(range(train_size))
 
-
-
-#dataset["test"] = dataset["test"].select(range(min(2000, len(dataset["test"])))) # MAUAL EVAL
+if len(split_dataset["test"]) > test_size:
+    split_dataset["test"] = split_dataset["test"].select(range(test_size))
 
 
 tokenizer = AutoTokenizer.from_pretrained(modelName) # loads tokenizer
+
 tokenizer.pad_token = tokenizer.eos_token 
-tokenDataset = dataset.map(tokenizeFunc, batched=True) # converts the dataset into the right format for the model (needs more space to do this)
+tokenDataset = split_dataset.map(tokenizeFunc, batched=True,remove_columns=split_dataset["train"].column_names) # converts the dataset into the right format for the model (needs more space to do this)
+print(f"token dataset: {tokenDataset}")
 print("### Dataset Loaded ###")
 # Data innit
 nf4Config = BitsAndBytesConfig( # 4-bit Quantization:
@@ -85,7 +87,7 @@ model = AutoModelForCausalLM.from_pretrained(
     device_map="auto",
     offload_folder="src/Ai_model/offload",
     offload_state_dict=True,
-    max_memory={"cpu":"5200MB"} if torch.cuda.is_available() else None,
+    max_memory={0: "14GiB", 1: "14GiB"} if torch.cuda.is_available() else None,
 )
 print("### Model Loaded ###")
 
@@ -99,15 +101,16 @@ LoraCon = LoraConfig(
 
 torch.cuda.empty_cache()
 model.enable_input_require_grads()
-
+model = prepare_model_for_kbit_training(model) # prepares gradients
 model = get_peft_model(model,LoraCon)
 model.config.use_cache = False  # Disable cache for gradient checkpointing
 model.print_trainable_parameters()
 print("### LoRA Config Done ###")
 
+
 trainingArgs = TrainingArguments(
     output_dir="./results/Recipes-2",
-    logging_dir="./logs", # training progress tracking
+    #logging_dir="./logs", # training progress tracking
     per_device_train_batch_size=1,
     per_device_eval_batch_size=1,
     gradient_checkpointing=True,
@@ -116,7 +119,7 @@ trainingArgs = TrainingArguments(
     eval_strategy="steps",
     eval_steps=5000,
     save_strategy="epoch",
-    logging_steps=1000,
+    logging_steps=500,
     num_train_epochs=1,
     fp16=True,
     push_to_hub=False,
@@ -132,5 +135,5 @@ trainer = Trainer( #  the training engine, handling training loop, eval, checkpo
     eval_dataset=tokenDataset["test"],
 )
 print("### Right before trainer.train()! ###")
-#trainer.train()
+trainer.train()
 print("### Trained!!!")

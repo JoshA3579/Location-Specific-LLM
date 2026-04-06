@@ -4,7 +4,7 @@ import torch
 import overpy
 from geopy.geocoders import Nominatim # OpenStreetMap API
 import requests
-import peft
+from peft import PeftModel
 import json
 import re 
 import gc
@@ -14,6 +14,7 @@ torch.cuda.empty_cache() # clears GPU memory
 # deviceId = 0 if torch.cuda.is_available() else -1 # 0 for GPU & -1 for CPU
 # meta-llama/Llama-3.2-3B-Instruct
 geolocator = Nominatim(user_agent="my_financial_plan_app")
+
 
 def decidingFunction(query): # needs to be in the format for llama models, function: name, description, parameters, ...
     tools = [
@@ -69,29 +70,20 @@ def overpassSearch(address, distance, amenity): # API call, can make async in fu
     out body;
     """
 
-    try:
-        response = requests.get(overpassUrl, params={'data': overpass_query})
-        decoded_data = response.json()
-        print("response: ")
-        print(decoded_data)
+    response = requests.get(overpassUrl, params={'data': overpass_query})
+    decoded_data = response.json()
+    print("response: ",flush=True)
+    print(decoded_data,flush=True)
 
-        return(decoded_data)
-    
-    except Exception as e:
-        print("Overpass resonse error!!!")
-        return {"error":str(e)}
+    return(decoded_data)
 
 
 def addr2Coords(address): # gathers more info for the address, lat,long, full address, ...
-    try:
-        geolocator = Nominatim(user_agent="My_App") # creates the geolocator
-        coords = geolocator.geocode(address) # returns the coords
-        # coords contains place id, lat, long, display name, type, bounding box, address
-        return coords
-    
-    except Exception as e:
-        print("Error: "+e)
-        return None
+    geolocator = Nominatim(user_agent="My_App") # creates the geolocator
+    coords = geolocator.geocode(address) # returns the coords
+    # coords contains place id, lat, long, display name, type, bounding box, address
+    return coords
+
 
 def genericConvers():  # basic converse using a pipeline
     pipe = pipeline(task="text-generation", model="meta-llama/Llama-3.2-3B-Instruct", dtype="auto", device_map="auto")
@@ -104,39 +96,64 @@ def genericConvers():  # basic converse using a pipeline
         print(response[0]["generated_text"][-1]["content"])
 
 
-def oneQuery(userInput : str): # test call, legacy now due to being inefficient.
-
-
-    pipe = pipeline(task="text-generation", model="meta-llama/Llama-3.2-3B-Instruct", 
-    dtype="auto", device_map="auto") # sets the spec for the pipeline. 
-
-    chat = [{"role": "user", "content": userInput}] # input
-    response = pipe(chat, max_new_tokens=512) # output
-    return response[0]["generated_text"][-1]["content"]
-
-
-def loadModel(modelPath: str, baseModel:str): # loads the model with optimization and tokenizer loadin
-    global model, tokenizer
+def loadModel(modelPath: str, baseModel: str):
     gc.collect()
     torch.cuda.empty_cache()
+    torch.cuda.ipc_collect()
     # temporary fix due to memory issues:
-    tokenizer = AutoTokenizer.from_pretrained("meta-llama/Llama-3.2-3B-Instruct")
-    print(f"tokeizer: {tokenizer}")
-    model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.2-3B-Instruct")
+    tokenizer = AutoTokenizer.from_pretrained(baseModel)
+    #config = AutoConfig.from_pretrained(baseModel)
+    #config.max_position_embeddings = 2048 # reduce cache reserves
+
+    quantization_config = BitsAndBytesConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_compute_type=torch.float16,
+        bnb_4bit_use_double_quant=True,
+    )
+    #print(f"tokeizer: {tokenizer}", flush=True)
+    prePeftModel = AutoModelForCausalLM.from_pretrained(
+        baseModel,
+        #config = config,
+        device_map="auto",
+        quantization_config=quantization_config,
+        offload_folder="src/Ai_model/offload"
+        #attn_implementation="flash_attention_2"
+        )
+
+    #model.eval()
+    model = PeftModel.from_pretrained(prePeftModel, modelPath) # LoRA weights
+    print("Model is ready", flush=True)
+    return tokenizer, model
 
 
 
-    model.eval()
-    print("Model is ready")
 
 
-
-
-def askModel(user_query: str, history: list[dict]): # where the question is asked from the api.
-    global model, tokenizer
+def askModel(user_query: str, history: list[dict], model, tokenizer): # where the question is asked from the api.
     
     messages = [
         {"role": "system", "content": "You are a helpful financial advisor for UK students."}
+    ]
+    modelTools = [
+        {
+            "type":"function",
+            "function":{
+                "name":"overpassSearch",
+                "description":"Gets relevant locational ameneties based on user queries",
+                "properties": {
+                    "address":{
+                        "type": "string",
+                        "description": "The physicall address or area to search (like 'London', 'berkshire')"
+                    },
+                    "amenity":{
+                        "type": "string",
+                        "description": "The type of amenity to look for (such as: 'restaurant', 'hospital')"
+                    }
+                },
+                "required":["address", "amenity"]
+            }
+        }
     ]
 
     if len(history) < 4:# History
@@ -144,20 +161,21 @@ def askModel(user_query: str, history: list[dict]): # where the question is aske
     else:
         messages.extend(history[-4:]) # last 4 questions
     messages.append({"role": "user", "content": user_query})
-    print(f"tokeizer: {tokenizer}")
+    if model != None:
+        print("ready",flush=True)
     tokenized_chat = tokenizer.apply_chat_template(
         messages,
-        #tools=tools, 
+        #tools=modelTools, 
         tokenize=True, # text converted to token id instead of plain text
         add_generation_prompt=True, # tells model to respond
         return_tensors="pt" # pytorch tensor result
     ).to("cuda")
-    print("ask model before tokenized chat outputs")
+    print("ask model before tokenized chat outputs",flush=True)
     
 
     outputs = model.generate( # ERROR HERE, maybe tokenizer error?
         tokenized_chat,  # text
-        max_new_tokens=100, # limits response
+        max_new_tokens=200, # limits response
         pad_token_id=tokenizer.eos_token_id,
         repetition_penalty=1.1, # higher = less repetition
         do_sample=True, # required for temperature, if false will do "greedy search"
@@ -172,9 +190,6 @@ def askModel(user_query: str, history: list[dict]): # where the question is aske
 
     return response
 
-
-tokenizer = None
-model = None
 
 
 # python -m uvicorn src.Backend.fastApi:app --reload

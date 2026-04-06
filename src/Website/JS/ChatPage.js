@@ -28,6 +28,7 @@ input.addEventListener('keypress', (e) => {
 
 // API stuff:
 function addQuery(){ // adds user question to chatbox
+    console.log("addQuery")
     userInput = document.getElementById('messageInput').value //textbox value
     const messageDiv = document.createElement('div'); 
     messageDiv.className = `message user`; // user class
@@ -39,39 +40,37 @@ function addQuery(){ // adds user question to chatbox
     messages.scrollTop = messages.scrollHeight;
 }
 async function askAI(){ // fetches response from API
+    console.log("askAI")
     userInput = document.getElementById('messageInput').value //textbox value
     document.getElementById('messageInput').value = "" // clear textbox
-    //userInput = promptBegin()+promptPreprocessing(userInput)+promptEnding()
     // General preprocessing:
     userInput = userInput.trim(); 
     //userInput = userInput.replace(/\n/g, " "); 
-    //console.log("final prompt:", userInput);
+    console.log("final prompt:", userInput);
     // API stuff:
-    try{
-        const response = await fetch("http://127.0.0.1:8000/ask", {
-            method: 'POST', //POST = send data (more secure), GET = fetch data
-            headers: {
-                'Content-Type': 'application/json'
-            }, // this says the format, json and stuff
-            body: JSON.stringify({ 
-                question: userInput,    // ← "question"
-                history: messageHistory.slice(-2) 
-            }) // requests payload
-        });
+    const response = await fetch("http://127.0.0.1:8000/ask", {
+        method: 'POST', //POST = send data (more secure), GET = fetch data
+        headers: {
+            'Content-Type': 'application/json'
+        }, // this says the format, json and stuff
+        body: JSON.stringify({ 
+            question: userInput,    // ← "question"
+            history: messageHistory.slice(-2) 
+        }) // requests payload
+    });
 
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const data = await response.json(); // JSON response
-        //console.log("response: ", data.answer);
-        addResponse(data.answer);
-    } catch (error){
-        console.error("Error fetching AI response:", error);
+    if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
     }
+
+    const data = await response.json(); // JSON response
+    console.log("response.json(): ", data.answer);
+    addResponse(data.answer);
+
 }
 
 function promptBegin(){ // gets form data from localStorage and formats prompt, may convert to backend later
+    console.log("promptBegin")
     const savedData = localStorage.getItem('settingsData'); // form data
     promptBeginning = "<THE CONTEXT> Provide financial advice for a university student based on the following user settings. If data in additional fields is irrelevant, do not consider them: <USER SPECIFIC DETAILS>\n"
     if (savedData) {
