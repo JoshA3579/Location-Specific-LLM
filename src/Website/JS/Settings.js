@@ -30,6 +30,35 @@ async function submitData(){ // data from form to chatpage
     const locationVal = document.getElementById('locationInput').value;
 
     console.log("Submitting data:", { text: textVal, location: locationVal });
+
+
+    const form = document.getElementById("settingsForm");
+    // tickbox conversion!!
+    const userSettings = {
+        location: {
+            university: $('#university').val(),
+            city: $('#city').val(),
+            livingSituation: $('#livingSituation').val()
+        },
+        budget: {
+            monthly: $('#monthlyBudget').val()
+        },
+        transport: {
+            preferred: $('#PreferredTransport').val(),
+            maxWalking: $('#MaxWalkingDistance').val()
+        },
+        dietary: {
+            preferences: $('#foodPreferences').val(),
+            restrictions: dietaryPrefs,
+            allergies: $('#allergies').val()
+        },
+        other: $('#otherInfo').val(),
+        lastUpdated: new Date().toISOString()
+    };
+
+    localStorage.setItem("userSettings", JSON.stringify(userSettings));
+
+    alert("Settings sucessfully saved!")
     
     
 }

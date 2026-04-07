@@ -57,26 +57,37 @@ app.add_middleware(
 async def process_question(data: UserQuery, request: Request): # isnt called directly
     tokenizer = request.app.state.tokenizer
     model = request.app.state.model
-    systemPrompt = {"role":"system", "content":"Your job now is to identify if the user is asking for information about specific amenities in a specific location with a radius. If they are, return a JSON object with the keys 'location' and 'amenity' and 'radius'. If a value is missing, return 'None'"}
+    systemPrompt = {"role":"system", 
+                    "content":"you are a parameter extracting tool. you MUST Extract the 'location' and 'amenity' keys from the user query. You should also add any other relevant keys you can identify such as 'budget', 'diet', 'transport', 'duration' or any other parameters you deem fit. "
+                    "Respond ONLY! with a valid JSON object using double quotes, in this exact format, no other text: "
+                    "{'location':'<location or null>, 'amenity':'<amenity or null'}"}
     #print(f"question = {data.question}")
     # 2. processing section / AI model logic!!!
     tool_response = BasicModel.askModel(data.question, data.history, model, tokenizer, systemPrompt) # tool identification
     print(f"tool response: {tool_response}")
     try:
         jsonData = json.loads(tool_response)
+        print("testing",flush=True)
+            
         location = jsonData.get("location")
         amenity = jsonData.get("amenity")
-        radius = jsonData.get("radius")
+        radius = 2000 # NEED TO CHANGE
+        # rest of the points are usable via jsonData.get(...)
     except json.JSONDecodeError:
+        print("json error", flush=True )
         location = None
         amenity = None
         radius = None
-    systemPrompt={"role":"system","content":"Your job is to provide relevant information answer the users question using past history & function responses"}
+        
+    systemPrompt={"role":"system",
+                "content":"Your are a student financial assistant. Your job is to provide personal and practical recommendations for students based on their specific circumstances and location."
+                "You will be give a set of parameters extracted from the user's query. You should use all provided parameters to tailor your response. You reccomendations are:"
+                "Be specific to the given location (place, transport, prices), Be budget conscious & student friendly, account for any dietary, transport or personal prefereces, provide 2-4 options ranked by value for money, include approximate costs where possible."}
     if location != None or amenity != None: # locational tool needed 
-
+        print("TOOL CALL", flush=True)
         #print(f"Logic:  requested {amenity} in {address}")
 
-        overpassResults = BasicModel.test_overpassSearch(location, amenity)
+        overpassResults = BasicModel.overpassSearch(location, amenity, radius)
         tool_feedback = f"SEARCH RESULTS: {json.dumps(overpassResults)}"
         
         # Updates history
@@ -93,16 +104,6 @@ async def process_question(data: UserQuery, request: Request): # isnt called dir
         print(f"NO TOOL", flush=True)
         final_answer = BasicModel.askModel(data.question, data.history, model, tokenizer, systemPrompt)
         return {"answer": final_answer, "status": "success"}
-
-    answer = BasicModel.askModel(data.question, data.history, model, tokenizer) # problem
-    print(f"answer: {answer}")
-    #print(f"Question: {data.question}\nAnswer: {answer}\n",flush=True)
-
-
-    return{
-        "answer": {answer},
-        "status": "success"
-    }
 
 
 

@@ -8,6 +8,7 @@ from peft import PeftModel
 import json
 import re 
 import gc
+import time
 
 ### File containing Functions to load and use the model
 
@@ -17,8 +18,8 @@ torch.cuda.empty_cache() # clears GPU memory
 geolocator = Nominatim(user_agent="my_financial_plan_app")
 
 
-def overpassSearch(address, distance, amenity): # API call, can make async in future
-    print("OMGOMGOMG", flush=True)
+def overpassSearch(address, amenity, distance): # API call, can make async in future
+    print("Overpassing", flush=True)
     overpassUrl = "http://overpass-api.de/api/interpreter"
     
     coords = addr2Coords(address)
@@ -27,6 +28,7 @@ def overpassSearch(address, distance, amenity): # API call, can make async in fu
     
     lat = coords.latitude
     lon = coords.longitude
+
     #tags = {"shop":True}
     #shops = osmnx.features_from_point(
     #    (lat,long),
@@ -40,14 +42,27 @@ def overpassSearch(address, distance, amenity): # API call, can make async in fu
         (around:{distance},{lat},{lon});
     out body;
     """
+    try:
+        decodedResponse = retryAPI(overpassUrl, overpass_query)
+        return(decodedResponse)
+    except requests.exceptions.JSONDecodeError:
+        print("Failed to decode JSON. The response was:")
+        print(decodedResponse.text) 
+        return {"error": "Invalid JSON response"}
 
-    response = requests.get(overpassUrl, params={'data': overpass_query})
-    decoded_data = response.json()
-    print("response: ",flush=True)
-    print(decoded_data,flush=True)
+def retryAPI(URL ,query): # Created due to faulty wifi & 429 errors
+    for i in range(3): # 3 attempts
+        response =  response = requests.get(URL, params={'data': query}, timeout=30)
+        if response.status_code ==200: # worked
+            return response.json()
+        elif response.status_code == 429: # server too busy
+            print("Server is too busy")
+            time.sleep(2)
+    
+    return None
 
-    return(decoded_data)
-def test_overpassSearch(address, amenity):
+    
+def test_overpassSearch(address, amenity): # Testing purposes to Isolate error
     return[
         {"name": "The Pizza Place", "distance": "200m"},
         {"name": "Burger Joint", "distance": "500m"}
@@ -182,6 +197,7 @@ def askModel(user_query: str, history: list[dict], model, tokenizer, systemPromp
     response = tokenizer.decode(generated_tokens, skip_special_tokens=True).strip() # converts to readable text
 
     return response
+
 
 
 
