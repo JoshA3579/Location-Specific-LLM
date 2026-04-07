@@ -43,9 +43,9 @@ async function askAI(){ // fetches response from API
     console.log("askAI")
     userInput = document.getElementById('messageInput').value //textbox value
     document.getElementById('messageInput').value = "" // clear textbox
+    
     // General preprocessing:
     userInput = userInput.trim(); 
-    //userInput = userInput.replace(/\n/g, " "); 
     console.log("final prompt:", userInput);
     // API stuff:
     const response = await fetch("http://127.0.0.1:8000/ask", {

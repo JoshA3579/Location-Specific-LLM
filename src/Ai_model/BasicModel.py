@@ -109,7 +109,7 @@ def loadModel(modelPath: str, baseModel: str):
 def askModel(user_query: str, history: list[dict], model, tokenizer, systemPrompt): # where the question is asked from the api.
 
     messages = [
-        {"role": "system", "content": "You are a helpful financial advisor for UK students."}
+        systemPrompt
     ]
     modelTools = [
         {
@@ -155,8 +155,8 @@ def askModel(user_query: str, history: list[dict], model, tokenizer, systemPromp
     else:
         messages.extend(history[-4:]) # last 4 questions
     messages.append({"role": "user", "content": user_query})
-    if model != None:
-        print("ready",flush=True)
+    #print("MESSAGES",flush=True)
+    #print(messages, flush=True)
     tokenized_chat = tokenizer.apply_chat_template(
         messages,
         tokenize=True, # text converted to token id instead of plain text

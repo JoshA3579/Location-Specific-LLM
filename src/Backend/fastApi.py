@@ -57,35 +57,42 @@ app.add_middleware(
 async def process_question(data: UserQuery, request: Request): # isnt called directly
     tokenizer = request.app.state.tokenizer
     model = request.app.state.model
-    systemPrompt = ""
+    systemPrompt = {"role":"system", "content":"Your job now is to identify if the user is asking for information about specific amenities in a specific location with a radius. If they are, return a JSON object with the keys 'location' and 'amenity' and 'radius'. If a value is missing, return 'None'"}
     #print(f"question = {data.question}")
     # 2. processing section / AI model logic!!!
-    tool_response = BasicModel.askModel(data.question, data.history, model, tokenizer, systemPrompt)
+    tool_response = BasicModel.askModel(data.question, data.history, model, tokenizer, systemPrompt) # tool identification
     print(f"tool response: {tool_response}")
-    if tool_response:
-        print(f"Tool Response Section",flush=True)
-        address = "Oxford"
-        amenity = "Toilet"
+    try:
+        jsonData = json.loads(tool_response)
+        location = jsonData.get("location")
+        amenity = jsonData.get("amenity")
+        radius = jsonData.get("radius")
+    except json.JSONDecodeError:
+        location = None
+        amenity = None
+        radius = None
+    systemPrompt={"role":"system","content":"Your job is to provide relevant information answer the users question using past history & function responses"}
+    if location != None or amenity != None: # locational tool needed 
+
         #print(f"Logic:  requested {amenity} in {address}")
 
-        overpassResults = BasicModel.test_overpassSearch(address, amenity)
+        overpassResults = BasicModel.test_overpassSearch(location, amenity)
         tool_feedback = f"SEARCH RESULTS: {json.dumps(overpassResults)}"
         
-        # Update history so the AI knows it already called the tool
+        # Updates history
         data.history.append({"role": "user", "content": data.question})
         #data.history.append({"role": "assistant", "content": ai_response})
-        data.history.append({"role": "system", "content": tool_feedback})
-        final_prompt = "Based on the SEARCH RESULTS provided, give a friendly answer to the user."
-        data.history.append({"role": "system", "content": final_prompt})
+        data.history.append({"role": "system", "content": "Tool feedback provided already"})
         
-        final_answer = BasicModel.askModel(final_prompt, data.history, model, tokenizer, systemPrompt)
+        systemPrompt = {"role": "system", "content": "Based on the SEARCH RESULTS provided & other knowledge, give a friendly answer to the user original question."}
+        final_answer = BasicModel.askModel(data.question, data.history, model, tokenizer, systemPrompt)
         
         return {"answer": final_answer, "status": "success"}
 
-    else:
-        # No tool needed, just return the AI's normal chat response
-        print(f"Default", flush=True)
-        return {"answer": "blank", "status": "success"}
+    else: # no tool section
+        print(f"NO TOOL", flush=True)
+        final_answer = BasicModel.askModel(data.question, data.history, model, tokenizer, systemPrompt)
+        return {"answer": final_answer, "status": "success"}
 
     answer = BasicModel.askModel(data.question, data.history, model, tokenizer) # problem
     print(f"answer: {answer}")
