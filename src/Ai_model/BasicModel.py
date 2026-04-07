@@ -8,6 +8,7 @@ from peft import PeftModel
 import json
 import re 
 import gc
+
 ### File containing Functions to load and use the model
 
 torch.cuda.empty_cache() # clears GPU memory
@@ -16,38 +17,8 @@ torch.cuda.empty_cache() # clears GPU memory
 geolocator = Nominatim(user_agent="my_financial_plan_app")
 
 
-def decidingFunction(query): # needs to be in the format for llama models, function: name, description, parameters, ...
-    tools = [
-        {
-            "type": "overpass_query",
-            "function": {
-                "name": "get_location-specific-data",
-                "description": "Get N-specific ameneties, roads, buildings, etc. Use when the user asks about real places, nearby things, or map data.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "location": {
-                            "type": "string",
-                            "description": "The place name e.g 'Manchester', 'Warsaw' or the address",
-                        },
-                        "amenity": {
-                            "type": "string",
-                            "description": "What to search for e.g: 'Supermarket', 'pharmacy', 'corner shop'"
-                        },
-                            "additional-Info": {
-                                "type": "string",
-                                "description": "Any additional information needed for the search, this can be a range of criteria like: 'vegetarian', 'walking distance', 'cyclable', 'free-range'"
-                            }
-                        },
-                        "required": ["location", "amenity", "additional-Info"]
-                    }
-                },
-            },
-    ]
-
-
-
 def overpassSearch(address, distance, amenity): # API call, can make async in future
+    print("OMGOMGOMG", flush=True)
     overpassUrl = "http://overpass-api.de/api/interpreter"
     
     coords = addr2Coords(address)
@@ -76,7 +47,11 @@ def overpassSearch(address, distance, amenity): # API call, can make async in fu
     print(decoded_data,flush=True)
 
     return(decoded_data)
-
+def test_overpassSearch(address, amenity):
+    return[
+        {"name": "The Pizza Place", "distance": "200m"},
+        {"name": "Burger Joint", "distance": "500m"}
+    ]
 
 def addr2Coords(address): # gathers more info for the address, lat,long, full address, ...
     geolocator = Nominatim(user_agent="My_App") # creates the geolocator
@@ -102,6 +77,7 @@ def loadModel(modelPath: str, baseModel: str):
     torch.cuda.ipc_collect()
     # temporary fix due to memory issues:
     tokenizer = AutoTokenizer.from_pretrained(baseModel)
+    tokenizer.pad_token = tokenizer.eos_token # to prevent error: The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
     #config = AutoConfig.from_pretrained(baseModel)
     #config.max_position_embeddings = 2048 # reduce cache reserves
 
@@ -130,8 +106,8 @@ def loadModel(modelPath: str, baseModel: str):
 
 
 
-def askModel(user_query: str, history: list[dict], model, tokenizer): # where the question is asked from the api.
-    
+def askModel(user_query: str, history: list[dict], model, tokenizer, systemPrompt): # where the question is asked from the api.
+
     messages = [
         {"role": "system", "content": "You are a helpful financial advisor for UK students."}
     ]
@@ -140,11 +116,11 @@ def askModel(user_query: str, history: list[dict], model, tokenizer): # where th
             "type":"function",
             "function":{
                 "name":"overpassSearch",
-                "description":"Gets relevant locational ameneties based on user queries",
+                "description":"Gets relevant locational ameneties or places within a geographic area using OpenStreetMap data",
                 "properties": {
                     "address":{
                         "type": "string",
-                        "description": "The physicall address or area to search (like 'London', 'berkshire')"
+                        "description": "The physical address or area to search (like 'London', 'berkshire')"
                     },
                     "amenity":{
                         "type": "string",
@@ -155,6 +131,24 @@ def askModel(user_query: str, history: list[dict], model, tokenizer): # where th
             }
         }
     ]
+    """system_message = {
+        "role": "system",
+        "content": f"You are a helpful assistant with access to these tools: {json.dumps(modelTools)}. "
+            "If you need to search, use [overpassSearch(address='...', amenity='...')]."
+    }"""
+
+    
+    test_prompt = """
+        You are a helpful assistant with access to the following tool:
+        [overpassSearch(address='string', amenity='string')]
+        Use this tool to find places like restaurants, hospitals, or parks in specific areas.
+
+        RULES:
+        1. If the user asks for a location-based search, your response MUST start with the tool call in brackets.
+        2. Do not talk to the user until you have the search results.
+        3. If no search is needed, just reply normally.
+        """
+
 
     if len(history) < 4:# History
         messages.extend(history) # all previous questions
@@ -165,12 +159,11 @@ def askModel(user_query: str, history: list[dict], model, tokenizer): # where th
         print("ready",flush=True)
     tokenized_chat = tokenizer.apply_chat_template(
         messages,
-        #tools=modelTools, 
         tokenize=True, # text converted to token id instead of plain text
         add_generation_prompt=True, # tells model to respond
         return_tensors="pt" # pytorch tensor result
     ).to("cuda")
-    print("ask model before tokenized chat outputs",flush=True)
+    print(f"before tokenized chat outputs: {messages}",flush=True)
     
 
     outputs = model.generate( # ERROR HERE, maybe tokenizer error?

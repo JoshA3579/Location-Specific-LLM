@@ -9,7 +9,7 @@ from src.Ai_model import BasicModel
 import overpy # OpenStreetMap API
 from contextlib import asynccontextmanager
 import os
-
+import json
 
 os.environ["PYTORCH_ALLOC_CONF"] = "expandable_segments:True"
 # CORS middleware
@@ -30,7 +30,7 @@ class UserQuery(pydantic.BaseModel): # structure of frontend query
 
 @asynccontextmanager # runs when the server stops
 async def lifespan(app: fastapi.FastAPI):
-    modelPath = "./results/checkpoint-2000"
+    modelPath = "./results/checkpoint-500"
     baseModelId = "meta-llama/Llama-3.2-3B-Instruct"
     tokenizer, model = BasicModel.loadModel(modelPath, baseModelId)
     #print(f"basic model tokenizer: {tokenizer}, model: {model}", flush=True)
@@ -52,15 +52,43 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 @app.post("/ask") # endpoint for user queries
 async def process_question(data: UserQuery, request: Request): # isnt called directly
-    print("asking",flush=True)
     tokenizer = request.app.state.tokenizer
     model = request.app.state.model
-    print(f"asking {BasicModel}",flush=True)
+    systemPrompt = ""
+    #print(f"question = {data.question}")
     # 2. processing section / AI model logic!!!
+    tool_response = BasicModel.askModel(data.question, data.history, model, tokenizer, systemPrompt)
+    print(f"tool response: {tool_response}")
+    if tool_response:
+        print(f"Tool Response Section",flush=True)
+        address = "Oxford"
+        amenity = "Toilet"
+        #print(f"Logic:  requested {amenity} in {address}")
+
+        overpassResults = BasicModel.test_overpassSearch(address, amenity)
+        tool_feedback = f"SEARCH RESULTS: {json.dumps(overpassResults)}"
+        
+        # Update history so the AI knows it already called the tool
+        data.history.append({"role": "user", "content": data.question})
+        #data.history.append({"role": "assistant", "content": ai_response})
+        data.history.append({"role": "system", "content": tool_feedback})
+        final_prompt = "Based on the SEARCH RESULTS provided, give a friendly answer to the user."
+        data.history.append({"role": "system", "content": final_prompt})
+        
+        final_answer = BasicModel.askModel(final_prompt, data.history, model, tokenizer, systemPrompt)
+        
+        return {"answer": final_answer, "status": "success"}
+
+    else:
+        # No tool needed, just return the AI's normal chat response
+        print(f"Default", flush=True)
+        return {"answer": "blank", "status": "success"}
+
     answer = BasicModel.askModel(data.question, data.history, model, tokenizer) # problem
-    print("bleleleleelel HJKLBGHKLBSsdDHBGFSDHBsfhj")
+    print(f"answer: {answer}")
     #print(f"Question: {data.question}\nAnswer: {answer}\n",flush=True)
 
 
