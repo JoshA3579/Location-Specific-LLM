@@ -31,7 +31,7 @@ function addQuery(){ // adds user question to chatbox
     console.log("addQuery")
 
     const settings = JSON.parse(localStorage.getItem("userSettings"));
-    alert(settings)
+    //alert(settings)
 
 
     userInput = document.getElementById('messageInput').value //textbox value

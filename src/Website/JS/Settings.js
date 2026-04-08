@@ -9,7 +9,7 @@ if (settingsForm) { // if exit:
         const formDataObj = Object.fromEntries(formData); //to object
         localStorage.setItem('settingsData', JSON.stringify(formDataObj)); // Save data
         console.log('localStorage data:', localStorage.getItem('settingsData'));
-        alert('Settings saved successfully!');
+        //alert('Settings saved successfully!');
     });
 
 }
@@ -26,13 +26,7 @@ window.addEventListener('load', function() {
 });
 
 async function submitData(){ // data from form to chatpage
-    const textVal = document.getElementById('textInput').value;
-    const locationVal = document.getElementById('locationInput').value;
-
-    console.log("Submitting data:", { text: textVal, location: locationVal });
-
-
-    const form = document.getElementById("settingsForm");
+    //onst form = document.getElementById("settingsForm");
     // tickbox conversion!!
     const userSettings = {
         location: {
@@ -49,7 +43,7 @@ async function submitData(){ // data from form to chatpage
         },
         dietary: {
             preferences: $('#foodPreferences').val(),
-            restrictions: dietaryPrefs,
+            //restrictions: dietaryPrefs,
             allergies: $('#allergies').val()
         },
         other: $('#otherInfo').val(),
@@ -57,8 +51,9 @@ async function submitData(){ // data from form to chatpage
     };
 
     localStorage.setItem("userSettings", JSON.stringify(userSettings));
+    //const settings = JSON.parse(localStorage.getItem("userSettings"));
+    //console.log(settings.transport.preferred);
 
-    alert("Settings sucessfully saved!")
     
     
 }
