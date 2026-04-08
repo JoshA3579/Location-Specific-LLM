@@ -39,6 +39,7 @@ function addQuery(){ // adds user question to chatbox
     messageDiv.className = `message user`; // user class
     messageDiv.innerHTML = `<div class="message-content">${escapeHtml(userInput)}</div>`;
     messageHistory.push({ role: 'user', content: userInput }); // updates history
+    console.log(messageHistory)
 
     messages = document.getElementById('messagesContainer');
     messages.appendChild(messageDiv); // adds users question
@@ -48,6 +49,8 @@ async function askAI(){ // fetches response from API
     console.log("askAI")
     userInput = document.getElementById('messageInput').value //textbox value
     document.getElementById('messageInput').value = "" // clear textbox
+
+    settings = JSON.parse(localStorage.getItem("userSettings"));
     
     // General preprocessing:
     userInput = userInput.trim(); 
@@ -60,7 +63,8 @@ async function askAI(){ // fetches response from API
         }, // this says the format, json and stuff
         body: JSON.stringify({ 
             question: userInput,    // ← "question"
-            history: messageHistory.slice(-2) 
+            history: messageHistory.slice(-2),
+            settings: settings
         }) // requests payload
     });
 

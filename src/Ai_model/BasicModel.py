@@ -121,36 +121,16 @@ def loadModel(modelPath: str, baseModel: str):
 
 
 
-def askModel(user_query: str, history: list[dict], model, tokenizer, systemPrompt): # where the question is asked from the api.
+def askModel(user_query: str, history: list[dict], settings, tool_answers, model, tokenizer, systemPrompt): # where the question is asked from the api.
 
     messages = [
-        systemPrompt
+        systemPrompt,
+        {"role":"system", "content": f"User profile and constraints:\n{json.dumps(settings,indent=2)}"},
+
     ]
-    modelTools = [
-        {
-            "type":"function",
-            "function":{
-                "name":"overpassSearch",
-                "description":"Gets relevant locational ameneties or places within a geographic area using OpenStreetMap data",
-                "properties": {
-                    "address":{
-                        "type": "string",
-                        "description": "The physical address or area to search (like 'London', 'berkshire')"
-                    },
-                    "amenity":{
-                        "type": "string",
-                        "description": "The type of amenity to look for (such as: 'restaurant', 'hospital')"
-                    }
-                },
-                "required":["address", "amenity"]
-            }
-        }
-    ]
-    """system_message = {
-        "role": "system",
-        "content": f"You are a helpful assistant with access to these tools: {json.dumps(modelTools)}. "
-            "If you need to search, use [overpassSearch(address='...', amenity='...')]."
-    }"""
+    if tool_answers!=None:
+        messages.append(tool_answers)
+    print(f"message settings",flush=True)
 
     
     test_prompt = """
@@ -164,13 +144,24 @@ def askModel(user_query: str, history: list[dict], model, tokenizer, systemPromp
         3. If no search is needed, just reply normally.
         """
 
+    formattedHist = []
 
-    if len(history) < 4:# History
-        messages.extend(history) # all previous questions
-    else:
-        messages.extend(history[-4:]) # last 4 questions
-    messages.append({"role": "user", "content": user_query})
-    #print("MESSAGES",flush=True)
+    print(len(history))
+    print(history)
+    for count in range(0,4):
+
+        if len(history)>count:
+            if history[count]["role"] == "system": # past responses
+                formattedHist.append({"role": "assistant", "content": history['content']})
+            else: # user responses
+                formattedHist.append(history[count])
+    
+            
+    
+    messages.extend(formattedHist) # adds history 
+    messages.append({"role": "user", "content": user_query}) # adds most-recent query
+
+
     #print(messages, flush=True)
     tokenized_chat = tokenizer.apply_chat_template(
         messages,
@@ -198,7 +189,26 @@ def askModel(user_query: str, history: list[dict], model, tokenizer, systemPromp
 
     return response
 
-
-
-
+"""
+    modelTools = [
+        {
+            "type":"function",
+            "function":{
+                "name":"overpassSearch",
+                "description":"Gets relevant locational ameneties or places within a geographic area using OpenStreetMap data",
+                "properties": {
+                    "address":{
+                        "type": "string",
+                        "description": "The physical address or area to search (like 'London', 'berkshire')"
+                    },
+                    "amenity":{
+                        "type": "string",
+                        "description": "The type of amenity to look for (such as: 'restaurant', 'hospital')"
+                    }
+                },
+                "required":["address", "amenity"]
+            }
+        }
+    ]
+"""
 # python -m uvicorn src.Backend.fastApi:app --reload

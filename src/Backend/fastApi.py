@@ -19,6 +19,7 @@ os.environ["PYTORCH_ALLOC_CONF"] = "expandable_segments:True"
 class UserQuery(pydantic.BaseModel): # structure of frontend query
     question: str
     history:list[dict] = []
+    settings:dict={}
 
 
 
@@ -58,12 +59,14 @@ async def process_question(data: UserQuery, request: Request): # isnt called dir
     tokenizer = request.app.state.tokenizer
     model = request.app.state.model
     systemPrompt = {"role":"system", 
-                    "content":"you are a parameter extracting tool. you MUST Extract the 'location' and 'amenity' keys from the user query. You should also add any other relevant keys you can identify such as 'budget', 'diet', 'transport', 'duration' or any other parameters you deem fit. "
+                    "content":"you are a parameter extracting tool. you MUST Extract the 'location' and 'amenity' keys from the user query or as a BACKUP if its not mentioned in the user query,us the value provided in the SETTINGS section. "
+                    "You should also add any other relevant keys you can identify such as 'budget', 'diet', 'transport', 'duration' or any other parameters you deem fit. "
                     "Respond ONLY! with a valid JSON object using double quotes, in this exact format, no other text: "
                     "{'location':'<location or null>, 'amenity':'<amenity or null'}"}
     #print(f"question = {data.question}")
     # 2. processing section / AI model logic!!!
-    tool_response = BasicModel.askModel(data.question, data.history, model, tokenizer, systemPrompt) # tool identification
+    tool_feedback = None
+    tool_response = BasicModel.askModel(data.question, data.history, data.settings, tool_feedback ,model, tokenizer, systemPrompt) # tool identification
     print(f"tool response: {tool_response}")
     try:
         jsonData = json.loads(tool_response)
@@ -71,7 +74,7 @@ async def process_question(data: UserQuery, request: Request): # isnt called dir
             
         location = jsonData.get("location")
         amenity = jsonData.get("amenity")
-        radius = 2000 # NEED TO CHANGE
+        radius = 1000 # NEED TO CHANGE
         # rest of the points are usable via jsonData.get(...)
     except json.JSONDecodeError:
         print("json error", flush=True )
@@ -88,21 +91,21 @@ async def process_question(data: UserQuery, request: Request): # isnt called dir
         #print(f"Logic:  requested {amenity} in {address}")
 
         overpassResults = BasicModel.overpassSearch(location, amenity, radius)
-        tool_feedback = f"SEARCH RESULTS: {json.dumps(overpassResults)}"
-        
+        tool_feedback = {"role":"tool","content": json.dumps(overpassResults)}
+
         # Updates history
         data.history.append({"role": "user", "content": data.question})
         #data.history.append({"role": "assistant", "content": ai_response})
         data.history.append({"role": "system", "content": "Tool feedback provided already"})
         
         systemPrompt = {"role": "system", "content": "Based on the SEARCH RESULTS provided & other knowledge, give a friendly answer to the user original question."}
-        final_answer = BasicModel.askModel(data.question, data.history, model, tokenizer, systemPrompt)
+        final_answer = BasicModel.askModel(data.question, data.history, data.settings, tool_feedback, model, tokenizer, systemPrompt)
         
         return {"answer": final_answer, "status": "success"}
 
     else: # no tool section
         print(f"NO TOOL", flush=True)
-        final_answer = BasicModel.askModel(data.question, data.history, model, tokenizer, systemPrompt)
+        final_answer = BasicModel.askModel(data.question, data.history, data.settings,tool_feedback, model, tokenizer, systemPrompt)
         return {"answer": final_answer, "status": "success"}
 
 
