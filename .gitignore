@@ -5,3 +5,14 @@ results/
 Img/
 offload/
 .conda/
+
+# Latex Extra files:
+*.aux
+*.lof
+*.log
+*.lot
+*.fls
+*.out
+*.toc
+*.fmt
+*.fot
