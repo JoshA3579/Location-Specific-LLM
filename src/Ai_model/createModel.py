@@ -1,8 +1,9 @@
-# Load model directly
+# Basic Calling, to load the model:
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
-tokenizer = AutoTokenizer.from_pretrained("meta-llama/Llama-3.2-3B-Instruct")
-model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.2-3B-Instruct")
+modelName = "meta-llama/Llama-3.2-3B-Instruct"
+tokenizer = AutoTokenizer.from_pretrained(modelName)
+model = AutoModelForCausalLM.from_pretrained(modelName)
 messages = [
     {"role": "user", "content": "Who are you?"},
 ]
