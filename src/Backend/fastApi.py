@@ -46,8 +46,22 @@ app.add_middleware(
 
 @app.post("/ask") # endpoint for user queries
 async def process_question(data: UserQuery, request: Request): # isnt called directly
+    # Initialization:
     tokenizer = request.app.state.tokenizer
     model = request.app.state.model
+
+    #Test Stage 0 (Prompt Extraction):
+    """
+    systempPrompt = {"role":"system",
+                    "content": "You are a parameter extraction tool. Extract the 'location' and  'amenity' keys from the user query. If none are provided Mark the keys as 'None'"
+                    "Respond ONLY with a valid JSON object using double quotes, no other text."
+                    }
+    
+    
+    """
+
+
+
     # Stage 1:
     systemPrompt = {"role":"system", 
                     "content":"You are a parameter extraction tool. Extract the 'location' and 'amenity' keys from the user query. If either value is not explicitly mentioned in the query, use the value provided in the SETTINGS section as a fallback. "
@@ -69,7 +83,7 @@ async def process_question(data: UserQuery, request: Request): # isnt called dir
         amenity = jsonData.get("amenity")
         radius = 1000
 
-    except json.JSONDecodeError: # error in formatting the json data
+    except json.JSONDecodeError: # error in formatting the json data, assume all are Null values
         print("json error", flush=True )
         location = None
         amenity = None
@@ -78,6 +92,7 @@ async def process_question(data: UserQuery, request: Request): # isnt called dir
     systemPrompt={"role":"system",
                 "content":"You are a student financial assistant. Your job is to provide personalised, practical recommendations for student based on their specific cirumstances and location."
                     "You will be given a set of parameters extracted from the user's query alongside any relevant location data. Use ALL provided parameters to tailer your response."
+                    "You will be given parameters from the users settings page, use these as a secondary option. Use any necessary parameters to tailer your response"
                     "Your recommendations must:\n"
                     "- Be specific to the given location, referencing real local "
                     "places, transport options, and prices where possible\n"
