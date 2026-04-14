@@ -87,7 +87,7 @@ def loadModel(modelPath: str, baseModel: str): # Loads the model, called by the 
     quantization_config = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_type=torch.float16,
+        #bnb_4bit_compute_type=torch.float16,
         bnb_4bit_use_double_quant=True,
     )
     #print(f"tokeizer: {tokenizer}", flush=True)
@@ -113,8 +113,6 @@ def askModel(user_query: str, history: list[dict], settings, tool_answers, model
 
     messages = [
         systemPrompt,
-        {"role":"system", "content": f"User profile and constraints:\n{json.dumps(settings,indent=2)}"},
-
     ]
     if tool_answers!=None: # Not empty
         messages.append(tool_answers)
@@ -128,14 +126,14 @@ def askModel(user_query: str, history: list[dict], settings, tool_answers, model
 
         if len(history)>count:
             if history[count]["role"] == "system": # past responses
-                formattedHist.append({"role": "assistant", "content": history['content']}) # changes role value from system to assistant to avoid confusion
+                formattedHist.append({"role": "assistant", "content": history[count]["content"]}) # changes role value from system to assistant to avoid confusion
             else: # user responses
                 formattedHist.append(history[count])
     
             
     
     messages.extend(formattedHist) # adds history 
-    messages.append({"role": "user", "content": user_query}) # adds query
+    #messages.append({"role": "user", "content": user_query}) # adds query
 
 
     #print(messages, flush=True)
@@ -145,7 +143,7 @@ def askModel(user_query: str, history: list[dict], settings, tool_answers, model
         add_generation_prompt=True, # tells model to respond
         return_tensors="pt" # pytorch tensor result
     ).to("cuda")
-    print(f"before tokenized chat outputs: {messages}",flush=True)
+    print(f"before tokenized chat outputs: {json.dumps(messages,indent=2)}",flush=True)
     
 
     outputs = model.generate(

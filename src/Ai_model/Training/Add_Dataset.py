@@ -15,4 +15,4 @@ def createDataSet(name): # loads and saves the datasets localy in JSON, from Hug
     except AttributeError:
         ds.to_json(f"src/Data/Training Data/{name.replace('/', '_')}.json")
 
-createDataSet("Rif-SQL/time-series-uk-retail-supermarket-price-data") # change name for different huggingface
+createDataSet("Thefoodprocessor/diet_type") # change name for different huggingface

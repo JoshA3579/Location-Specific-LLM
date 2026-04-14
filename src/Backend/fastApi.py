@@ -53,24 +53,27 @@ async def process_question(data: UserQuery, request: Request): # isnt called dir
     #Test Stage 0 (Prompt Extraction):
     """
     systempPrompt = {"role":"system",
-                    "content": "You are a parameter extraction tool. Extract the 'location' and  'amenity' keys from the user query. If none are provided Mark the keys as 'None'"
-                    "Respond ONLY with a valid JSON object using double quotes, no other text."
-                    }
+        "content": "You are a parameter extraction tool. Extract the 'location' and  'amenity' keys from the user query. If none are provided Mark the keys as 'None'"
+        "Respond ONLY with a valid JSON object using double quotes, no other text."
+    }
     
     
     """
 
 
-
+    jsonSettings = json.dumps(data.settings) # json format...
     # Stage 1:
     systemPrompt = {"role":"system", 
-                    "content":"You are a parameter extraction tool. Extract the 'location' and 'amenity' keys from the user query. If either value is not explicitly mentioned in the query, use the value provided in the SETTINGS section as a fallback. "
-                    "Include any other relevant parameters you can identify, such as 'budget', 'diet', 'transport', or 'duration'. If a value cannot be determined from either the query or settings, set it to null. "
-                    "Respond ONLY with a valid JSON object using double quotes, no other text. "
-                    "Example output: {\"location\": \"Loughborough\", \"amenity\": \"restaurant\", "
-                    "\"budget\": \"low\", \"diet\": null}"} # stage 1 system prompt
+        "content":f"You are a parameter extraction tool. Extract the 'location' and 'amenity' keys from the user query. If either value is not explicitly mentioned in the query, use the value provided in the SETTINGS section as a fallback. "
+        "Include any other relevant parameters you can identify, such as 'budget', 'diet', 'transport', or 'duration'. If a value cannot be determined from either the query or settings, set it to null. "
+        "Respond ONLY with a valid JSON object using double quotes, no other text. "
+        "Example output: {'location': 'Loughborough', 'amenity': 'restaurant', "
+        "'budget': 'low', 'diet': null}\n\n"
+        f"USER SETTINGS:\n{jsonSettings}"
+    } # stage 1 system prompt:
     #print(f"question = {data.question}")
     #
+
     tool_feedback = None
     tool_response = BasicModel.askModel(data.question, data.history, data.settings, tool_feedback ,model, tokenizer, systemPrompt) # tool identification
     # Stage 2:
@@ -102,8 +105,11 @@ async def process_question(data: UserQuery, request: Request): # isnt called dir
                     "- Include approximate costs where possible\n"
                     "If location data is not provided, ask the user to clarify "
                     "their location before proceeding. "
-                    "Respond in clear, friendly language appropriate for a student."
+                    "Respond in clear, friendly language appropriate for a student.\n\n"
+                    f"USER SETTINGS:\n{jsonSettings}"
                 } 
+    #systemPrompt["content"] = systemPrompt["content"]+ "\n USER SETTINGS: \n"+ data.settings
+
     if location != None or amenity != None: # location and/or amenity provided:
         print("TOOL CALL", flush=True)
         #print(f"Logic:  requested {amenity} in {address}")
@@ -112,7 +118,7 @@ async def process_question(data: UserQuery, request: Request): # isnt called dir
         tool_feedback = {"role":"tool","content": json.dumps(overpassResults)}
 
         # Updates history:
-        data.history.append({"role": "user", "content": data.question})
+        #data.history.append({"role": "user", "content": data.question})
         #data.history.append({"role": "assistant", "content": ai_response})
         data.history.append({"role": "system", "content": "Tool feedback provided already"}) # indicates Location API has been called already
         
