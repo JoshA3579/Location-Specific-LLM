@@ -5,7 +5,7 @@ results/
 Img/
 offload/
 .conda/
-
+.vscode/
 # Latex Extra files:
 *.aux
 *.lof
