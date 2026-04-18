@@ -163,6 +163,7 @@ def askModel(user_query: str, history: list[dict], settings, tool_answers, model
 
     return response
 
+print(json.dumps(addr2Coords("Loughborough").raw, indent=4))
 
 # Command to Load the API & the model
 # python -m uvicorn src.Backend.fastApi:app --reload
