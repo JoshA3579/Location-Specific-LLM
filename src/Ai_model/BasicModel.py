@@ -42,6 +42,15 @@ def overpassSearch(address, amenity, distance): # API call, can make async in fu
     """
     try:
         decodedResponse = retryAPI(overpassUrl, overpass_query)
+        responses = decodedResponse.get("elements",[])
+        if not responses:
+            return {"status": "no_results", "data":[]}
+        
+        filteredResults = []
+        for val in responses:
+            tag = val.get("tags",{})
+
+
         return(decodedResponse)
     except requests.exceptions.JSONDecodeError:
         print("Failed to decode JSON. The response was:")

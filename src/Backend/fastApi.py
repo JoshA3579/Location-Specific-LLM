@@ -21,7 +21,7 @@ class UserQuery(pydantic.BaseModel): # structure of frontend query
 
 @asynccontextmanager # runs when the server stops
 async def lifespan(app: fastapi.FastAPI):
-    modelPath = "./results/checkpoint-500"
+    modelPath = "./results/FoodCosts/outputs/checkpoint-500"
     baseModelId = "meta-llama/Llama-3.2-3B-Instruct"
     tokenizer, model = BasicModel.loadModel(modelPath, baseModelId)
     #print(f"basic model tokenizer: {tokenizer}, model: {model}", flush=True)
@@ -86,7 +86,7 @@ async def process_question(data: UserQuery, request: Request): # isnt called dir
         amenity = jsonData.get("amenity")
         radius = 1000
 
-    except json.JSONDecodeError: # error in formatting the json data, assume all are Null values
+    except json.JSONDecodeError: # if error in formatting the json data, assume all are Null values
         print("json error", flush=True )
         location = None
         amenity = None
@@ -133,7 +133,7 @@ async def process_question(data: UserQuery, request: Request): # isnt called dir
         return {"answer": final_answer, "status": "success"}
 
 # Command to load the API:
-# #####uvicorn src."Backend".fastApi:app --reload jklhfhjk
+# #####uvicorn src."Backend".fastApi:app --reload 
 
 # python -m uvicorn src.Backend.fastApi:app 
 # --reload

@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 
 # Load your file
 script_dir = os.path.dirname(os.path.abspath(__file__))
-file_path = os.path.join(script_dir, '../../results/Recipes-2/outputs/checkpoint-3750/trainer_state.json')
+file_path = os.path.join(script_dir, '../../results/Diets/results (3)/outputs/checkpoint-500/trainer_state.json')
 with open(file_path, 'r') as f:
     data = json.load(f)
 
