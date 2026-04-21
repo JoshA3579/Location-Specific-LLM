@@ -43,7 +43,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
+app.mount("/docs", StaticFiles(directory="docs"), name="docs")
 @app.post("/ask") # endpoint for user queries
 async def process_question(data: UserQuery, request: Request): # isnt called directly
     # Initialization:
