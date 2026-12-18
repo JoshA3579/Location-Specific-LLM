@@ -6,6 +6,13 @@ Img/
 offload/
 .conda/
 .vscode/
+cache/
+
+# Uni files:
+Documentation/
+F328397-25COC251-2-Sourcezip/
+
+
 # Latex Extra files:
 *.aux
 *.lof
